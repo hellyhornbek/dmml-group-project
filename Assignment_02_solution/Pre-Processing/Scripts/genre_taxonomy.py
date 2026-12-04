@@ -24,7 +24,8 @@ Columns of the output:
     fusion_parents  the genres it is a fusion of (only for genres without a subgenre parent)
 
 It runs by itself: add_genre_family() in listens_slice.py calls build_taxonomy() whenever genre_family = True,
-so the families are always made with these rules. The result is also saved to GENRE_TAX_PATH, so it can be read.
+so the families are always made with these rules. The result is also saved to GENRE_TAX_PATH, so it can be read,
+but only when it differs from the file that is already there (so a normal run does not change a file in git).
 
 Input: the MusicBrainz tables genre, link_type and link (in MB_PATH), and l_genre_genre
 (copied unchanged from mbdump.tar.bz2 into the Data folder, because it is not in the extracted tables).
@@ -112,5 +113,16 @@ def build_taxonomy(mb_path, links_path, output=None):
 
     columns = ["parent", "all_parents", "n_parents", "family", "depth", "n_children", "family_via", "fusion_parents"]
     if output is not None:
-        table[columns].reset_index().to_csv(output, index=False)
+        save_if_changed(table[columns].reset_index().to_csv(index=False, lineterminator="\n"), output)
     return table
+
+
+def save_if_changed(text, output):
+    """Write the taxonomy file only when its content is different from the file that is already there.
+    The result is the same on every run unless the MusicBrainz tables or the rules above change, so normally
+    nothing is written and git does not see a changed file. Line endings are always \n, also on Windows."""
+    path = Path(output)
+    if path.exists() and path.read_text(encoding="utf-8").replace("\r\n", "\n") == text:
+        return
+    path.write_text(text, encoding="utf-8", newline="\n")
+    print(f"      genre taxonomy: {path.name} updated (the MusicBrainz tables or the rules changed)")
