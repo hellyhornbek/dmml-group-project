@@ -314,7 +314,7 @@ def run(years, split, features, drop_duplicates, drop_case_repeats, max_same_sec
         else:
             print("[4/6] Linking to MusicBrainz\n      skipped: no genre or release year wanted")
         if features["genre_family"]:
-            add_genre_family(con, genre_tax_path, log)
+            add_genre_family(con, genre_tax_path, log, mb_path)
         standardize_names(con, log)
         make_sessions(con, int(min_gap_minutes * 60), min_len, max_len, log)
         save_sessions(con, output, years, buckets, features, settings, log, parquet, csv)

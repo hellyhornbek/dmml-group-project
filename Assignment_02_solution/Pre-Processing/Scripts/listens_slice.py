@@ -415,10 +415,13 @@ def link_musicbrainz(con, features, mb_path, mbcan_path, genre_tax_path, log):
     log["listens_found_in_musicbrainz"] = found
 
 
-def add_genre_family(con, genre_tax_path, log):
-    """Add the column genre_family: the family of each genre, from the taxonomy file (no MusicBrainz lookup).
-    A genre that is not in the file is its own family (like the top-level genres in the file itself)."""
-    taxonomy = con.sql(f"SELECT genre, family FROM read_csv('{genre_tax_path}', header=true)").df()
+def add_genre_family(con, genre_tax_path, log, mb_path):
+    """Add the column genre_family: the family of each genre. The families are built from the MusicBrainz genre
+    relationships (subgenre of, fusion of) by build_taxonomy() in genre_taxonomy.py, and saved to genre_tax_path.
+    A genre that is not in the taxonomy is its own family (like the top-level genres in it)."""
+    from .genre_taxonomy import build_taxonomy
+    links_path = os.path.join(os.path.dirname(genre_tax_path), "l_genre_genre")      # next to the taxonomy file
+    taxonomy = build_taxonomy(mb_path, links_path, output=genre_tax_path)["family"].reset_index()
     assert taxonomy["genre"].is_unique, "a genre appears twice in the taxonomy file"
     con.register("taxonomy", taxonomy)
     n_before = scalar(con, "SELECT count(*) FROM listens")
@@ -514,7 +517,7 @@ def run(years, split, features, drop_duplicates, drop_missing,
         remove_duplicates(con, drop_duplicates, log)
         link_musicbrainz(con, features, mb_path, mbcan_path, genre_tax_path, log)
         if features.get("genre_family"):
-            add_genre_family(con, genre_tax_path, log)
+            add_genre_family(con, genre_tax_path, log, mb_path)
         remove_missing(con, drop_missing, log)
         save_outputs(con, output, years, buckets, chosen, settings, log, parquet, csv)
     finally:

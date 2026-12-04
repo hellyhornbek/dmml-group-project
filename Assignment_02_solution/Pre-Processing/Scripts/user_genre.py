@@ -4,15 +4,14 @@ user_genre.py - the user x genre tables.
 Two tables, both in long format:
 
     user_genre  one row per (year, user_id, genre): listens and share
-                With genre_family = True the genres are condensed into their families (from the taxonomy file,
-                a genre not in the file is its own family): one row per (year, user_id, family), in the column
-                `genre`, so the table has fewer rows. The file is then called user_genre_family_...
                 share = the user's listens in this genre / the user's labelled listens that year
                 (the shares of one user-year add up to 1)
+                With genre_family = True there is one more column, genre_family: the family of the genre
+                (see genre_taxonomy.py). Summing the shares per family gives the user's share in each family.
     user_year   one row per (year, user_id): total_listens, labelled_listens, coverage_pct, bucket
                 labelled = the listens that have a genre, coverage_pct = labelled / total in percent
 
-Settings: years and split, and genre_family (False = one row per genre, True = one row per family).
+Settings: years and split, and genre_family (True = add the column genre_family).
 Everything else is fixed: duplicate listens (is_dup) are dropped, and genre is looked up the same way as in
 listens_slice.py (the steps are reused from there).
 Listens without a genre count in total_listens, but get no row in user_genre.
@@ -25,8 +24,7 @@ Use from the notebook:
         extract_path=EXTRACT_PATH, mb_path=MB_PATH, mbcan_path=MBCAN_PATH,
         genre_tax_path=GENRE_TAX_PATH, output=OUTPUT, memory_limit=MEMORY_LIMIT)
 
-Output file names: user_genre_bucket_<first>_<last>_<year(s)>.csv (user_genre_family_bucket_... with genre_family = True)
-and user_year_bucket_<first>_<last>_<year(s)>.csv
+Output file names: user_genre_bucket_<first>_<last>_<year(s)>.csv and user_year_bucket_<first>_<last>_<year(s)>.csv
 Order of the steps:
     1. check the settings   2. select listens   3. drop duplicates   4. link genre (MusicBrainz)
     5. build the tables     6. save
@@ -43,11 +41,11 @@ from .listens_slice import (check_settings, select_listens, remove_duplicates, l
                             add_genre_family, run_sql, scalar)
 
 
-def build_tables(con, users, by_family=False):
-    """From the table `listens` (needs user_id, year, genre, and genre_family if by_family) build `user_year` and
-    `user_genre`, and check them. With by_family the genres of user_genre are condensed into their families."""
-    print("[5/6] Building the user tables" + (" (genres condensed into families)" if by_family else ""))
-    category = "genre_family" if by_family else "genre"
+def build_tables(con, users, with_family=False):
+    """From the table `listens` (needs user_id, year, genre, and genre_family if with_family) build `user_year` and
+    `user_genre`, and check them. With with_family user_genre gets the column genre_family."""
+    print("[5/6] Building the user tables" + (" (with the column genre_family)" if with_family else ""))
+    family = "genre_family, " if with_family else ""                    # one genre has one family, so grouping by both keeps one row per genre
     con.register("users_bucket", users[["user_id", "bucket"]])
 
     # one row per user-year: all listens, and the listens that have a genre
@@ -65,9 +63,9 @@ def build_tables(con, users, by_family=False):
     # one row per user-year-genre; share = listens in the genre / the user's labelled listens
     run_sql(con, f"""
         CREATE OR REPLACE TABLE user_genre AS
-        SELECT g.year, g.user_id, g.genre, g.listens, g.listens * 1.0 / y.labelled_listens AS share
-        FROM (SELECT year, user_id, {category} AS genre, count(*) AS listens
-              FROM listens WHERE genre IS NOT NULL GROUP BY year, user_id, {category}) g
+        SELECT g.year, g.user_id, g.genre, {family}g.listens, g.listens * 1.0 / y.labelled_listens AS share
+        FROM (SELECT year, user_id, genre, {family}count(*) AS listens
+              FROM listens WHERE genre IS NOT NULL GROUP BY year, user_id, genre{', genre_family' if with_family else ''}) g
         JOIN user_year y USING (year, user_id)
         ORDER BY year, user_id, share DESC, genre
     """)
@@ -86,21 +84,23 @@ def build_tables(con, users, by_family=False):
     n_rows = scalar(con, "SELECT count(*) FROM user_genre")
     n_genres = scalar(con, "SELECT count(DISTINCT genre) FROM user_genre")
     median_cov = scalar(con, "SELECT median(coverage_pct) FROM user_year")
-    unit, units = ("family", "families") if by_family else ("genre", "genres")
-    print(f"      {n_user_years:,} user-years, {n_rows:,} rows (year, user, {unit}), {n_genres:,} different {units}")
+    print(f"      {n_user_years:,} user-years, {n_rows:,} rows (year, user, genre), {n_genres:,} different genres")
+    if with_family:
+        n_families = scalar(con, "SELECT count(DISTINCT genre_family) FROM user_genre")
+        print(f"      genre_family: {n_families:,} different families")
     print(f"      median coverage: {median_cov}% of a user's listens have a genre")
     print("      checks: totals, genre rows and shares add up")
     return {"listens": n_listens, "labelled_listens": n_labelled, "user_years": n_user_years,
             "user_genre_rows": n_rows, "genres": n_genres, "median_coverage_pct": median_cov}
 
 
-def save_tables(con, output, years, buckets, settings, log, by_family=False):
+def save_tables(con, output, years, buckets, settings, log):
     """Save both tables as csv. File names are built from the settings. A settings log goes next to the files."""
     print(f"[6/6] Saving to {output}")
     Path(output).mkdir(parents=True, exist_ok=True)
     span = f"{years[0]}" if len(years) == 1 else f"{years[0]}_{years[-1]}"
     part = f"bucket_{min(buckets):02d}_{max(buckets):02d}_{span}"
-    genre_name = "user_genre_family" if by_family else "user_genre"           # a different file name, so the two are not mixed up
+    genre_name = "user_genre"
     for table, name in [("user_genre", genre_name), ("user_year", "user_year")]:
         run_sql(con, f"COPY (SELECT * FROM {table}) TO '{Path(output) / f'{name}_{part}.csv'}' (FORMAT csv, HEADER)")
         print(f"      {name}_{part}.csv")
@@ -134,9 +134,9 @@ def run(years, split, extract_path, mb_path, mbcan_path, genre_tax_path, output,
         remove_duplicates(con, True, log)
         link_musicbrainz(con, features, mb_path, mbcan_path, genre_tax_path, log)
         if genre_family:
-            add_genre_family(con, genre_tax_path, log)
-        log.update(build_tables(con, users, by_family=genre_family))
-        save_tables(con, output, years, buckets, settings, log, by_family=genre_family)
+            add_genre_family(con, genre_tax_path, log, mb_path)
+        log.update(build_tables(con, users, with_family=genre_family))
+        save_tables(con, output, years, buckets, settings, log)
     finally:
         con.close()
         shutil.rmtree(work, ignore_errors=True)
