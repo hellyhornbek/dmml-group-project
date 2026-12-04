@@ -3,7 +3,9 @@ user_genre.py - the user x genre tables.
 
 Two tables, both in long format:
 
-    user_genre  one row per (year, user_id, genre): listens and share
+    user_genre  one row per (year, user_id, genre): bucket, listens and share
+                bucket = the user's bucket (0-99), so one file for several bucket ranges can be split again
+                (for example development users 0-9 and validation users 10-19 from one file made with SPLIT = range(0, 20))
                 share = the user's listens in this genre / the user's labelled listens that year
                 (the shares of one user-year add up to 1)
                 With genre_family = True there is one more column, genre_family: the family of the genre
@@ -64,7 +66,7 @@ def build_tables(con, users, with_family=False):
     # one row per user-year-genre; share = listens in the genre / the user's labelled listens
     run_sql(con, f"""
         CREATE OR REPLACE TABLE user_genre AS
-        SELECT g.year, g.user_id, g.genre, {family}g.listens, g.listens * 1.0 / y.labelled_listens AS share
+        SELECT g.year, g.user_id, y.bucket, g.genre, {family}g.listens, g.listens * 1.0 / y.labelled_listens AS share
         FROM (SELECT year, user_id, genre, {family}count(*) AS listens
               FROM listens WHERE genre IS NOT NULL GROUP BY year, user_id, genre{', genre_family' if with_family else ''}) g
         JOIN user_year y USING (year, user_id)
