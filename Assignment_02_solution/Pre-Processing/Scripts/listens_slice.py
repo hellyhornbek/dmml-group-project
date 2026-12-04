@@ -23,7 +23,7 @@ Use from the notebook:
 
     from Scripts.listens_slice import run
 
-    features = {"time_stamp": True, "year": True, "user_id": True, "track_title": True,
+    features = {"time_stamp": True, "year": True, "user_id": True, "bucket": True, "track_title": True,
                 "artist_title": True, "album_title": True, "release_year": True, "genre": True,
                 "genre_family": True}
 
@@ -58,6 +58,7 @@ COLUMNS = {
     "time_stamp":   ("ts", False),
     "year":         ("year", False),
     "user_id":      ("user_id", False),
+    "bucket":       ("bucket", False),
     "track_title":  ("track_name", True),
     "artist_title": ("artist_name", True),
     "album_title":  ("release_name", True),
@@ -130,19 +131,19 @@ def select_listens(con, extract_path, years, buckets, log):
     print(f"[2/6] Selecting listens from {extract_path}")
     start = time.time()
     users = pd.read_csv(Path(extract_path) / "cohort_users.csv")
-    keep_users = users[users["bucket"].isin(buckets)][["user_id"]]
+    keep_users = users[users["bucket"].isin(buckets)][["user_id", "bucket"]]      # bucket is kept as a column
     con.register("keep_users", keep_users)
 
     folders = [f"{extract_path}/extract/year={y}/*.parquet" for y in years]       # * = all files of the year
     run_sql(con, f"""
         CREATE OR REPLACE TABLE listens AS
-        SELECT user_id, ts, year,
-               coalesce(artist_name, '') AS artist_name,
-               coalesce(track_name, '')  AS track_name,
-               release_name,
-               coalesce(is_dup, false)   AS is_dup
-        FROM read_parquet({folders!r})
-        WHERE user_id IN (SELECT user_id FROM keep_users)
+        SELECT p.user_id, k.bucket::INTEGER AS bucket, p.ts, p.year,
+               coalesce(p.artist_name, '') AS artist_name,
+               coalesce(p.track_name, '')  AS track_name,
+               p.release_name,
+               coalesce(p.is_dup, false)   AS is_dup
+        FROM read_parquet({folders!r}) p
+        JOIN keep_users k ON k.user_id = p.user_id                                   -- only the chosen users
     """)
     n_listens = scalar(con, "SELECT count(*) FROM listens")
     n_users = scalar(con, "SELECT count(DISTINCT user_id) FROM listens")
