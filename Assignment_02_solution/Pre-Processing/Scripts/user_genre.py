@@ -25,6 +25,7 @@ Use from the notebook:
         genre_tax_path=GENRE_TAX_PATH, output=OUTPUT, memory_limit=MEMORY_LIMIT)
 
 Output file names: user_genre_bucket_<first>_<last>_<year(s)>.csv and user_year_bucket_<first>_<last>_<year(s)>.csv
+(.parquet instead of, or next to, .csv with parquet = True; csv = True is the default)
 Order of the steps:
     1. check the settings   2. select listens   3. drop duplicates   4. link genre (MusicBrainz)
     5. build the tables     6. save
@@ -94,16 +95,18 @@ def build_tables(con, users, with_family=False):
             "user_genre_rows": n_rows, "genres": n_genres, "median_coverage_pct": median_cov}
 
 
-def save_tables(con, output, years, buckets, settings, log):
-    """Save both tables as csv. File names are built from the settings. A settings log goes next to the files."""
+def save_tables(con, output, years, buckets, settings, log, parquet=False, csv=True):
+    """Save both tables as csv and/or parquet. File names are built from the settings. A settings log goes next to the files."""
     print(f"[6/6] Saving to {output}")
     Path(output).mkdir(parents=True, exist_ok=True)
     span = f"{years[0]}" if len(years) == 1 else f"{years[0]}_{years[-1]}"
     part = f"bucket_{min(buckets):02d}_{max(buckets):02d}_{span}"
     genre_name = "user_genre"
+    formats = [("parquet", "(FORMAT parquet)")] * parquet + [("csv", "(FORMAT csv, HEADER)")] * csv
     for table, name in [("user_genre", genre_name), ("user_year", "user_year")]:
-        run_sql(con, f"COPY (SELECT * FROM {table}) TO '{Path(output) / f'{name}_{part}.csv'}' (FORMAT csv, HEADER)")
-        print(f"      {name}_{part}.csv")
+        for ext, options in formats:
+            run_sql(con, f"COPY (SELECT * FROM {table}) TO '{Path(output) / f'{name}_{part}.{ext}'}' {options}")
+            print(f"      {name}_{part}.{ext}")
 
     lines = [f"{genre_name} and user_year, {part}", f"made: {datetime.now():%Y-%m-%d %H:%M}", ""]
     lines += [f"{key}: {value}" for key, value in settings.items()]
@@ -112,8 +115,10 @@ def save_tables(con, output, years, buckets, settings, log):
     print(f"      {genre_name}_{part}_settings.txt")
 
 
-def run(years, split, extract_path, mb_path, mbcan_path, genre_tax_path, output, genre_family=False, memory_limit="4GB"):
+def run(years, split, extract_path, mb_path, mbcan_path, genre_tax_path, output, genre_family=False,
+        parquet=False, csv=True, memory_limit="4GB"):
     """Run all the steps in order."""
+    assert parquet or csv, "nothing would be saved: set parquet = True, csv = True, or both"
     print("=" * 60)
     started = time.time()
     features = {"year": True, "user_id": True, "genre": True}           # what this table needs, fixed
@@ -136,7 +141,7 @@ def run(years, split, extract_path, mb_path, mbcan_path, genre_tax_path, output,
         if genre_family:
             add_genre_family(con, genre_tax_path, log, mb_path)
         log.update(build_tables(con, users, with_family=genre_family))
-        save_tables(con, output, years, buckets, settings, log)
+        save_tables(con, output, years, buckets, settings, log, parquet=parquet, csv=csv)
     finally:
         con.close()
         shutil.rmtree(work, ignore_errors=True)

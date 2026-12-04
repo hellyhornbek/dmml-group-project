@@ -20,6 +20,7 @@ Use from the notebook:
     run(years=YEARS, split=SPLIT, extract_path=EXTRACT_PATH, output=OUTPUT, memory_limit=MEMORY_LIMIT)
 
 Output file name: user_artist_bucket_<first>_<last>_<year(s)>.csv
+(.parquet instead of, or next to, .csv with parquet = True; csv = True is the default)
 Order of the steps:
     1. check the settings   2. select listens   3. drop duplicates   4. build the table   5. save
 """
@@ -83,14 +84,16 @@ def build_table(con):
             "artist_names_before": n_raw, "artists_after": n_artists}
 
 
-def save_table(con, output, years, buckets, settings, log):
-    """Save the table as csv. The file name is built from the settings. A settings log goes next to it."""
+def save_table(con, output, years, buckets, settings, log, parquet=False, csv=True):
+    """Save the table as csv and/or parquet. The file name is built from the settings. A settings log goes next to it."""
     print(f"[5/5] Saving to {output}")
     Path(output).mkdir(parents=True, exist_ok=True)
     span = f"{years[0]}" if len(years) == 1 else f"{years[0]}_{years[-1]}"
     part = f"bucket_{min(buckets):02d}_{max(buckets):02d}_{span}"
-    run_sql(con, f"COPY (SELECT * FROM user_artist) TO '{Path(output) / f'user_artist_{part}.csv'}' (FORMAT csv, HEADER)")
-    print(f"      user_artist_{part}.csv")
+    formats = [("parquet", "(FORMAT parquet)")] * parquet + [("csv", "(FORMAT csv, HEADER)")] * csv
+    for ext, options in formats:
+        run_sql(con, f"COPY (SELECT * FROM user_artist) TO '{Path(output) / f'user_artist_{part}.{ext}'}' {options}")
+        print(f"      user_artist_{part}.{ext}")
 
     lines = [f"user_artist, {part}", f"made: {datetime.now():%Y-%m-%d %H:%M}", ""]
     lines += [f"{key}: {value}" for key, value in settings.items()]
@@ -99,8 +102,9 @@ def save_table(con, output, years, buckets, settings, log):
     print(f"      user_artist_{part}_settings.txt")
 
 
-def run(years, split, extract_path, output, memory_limit="4GB"):
+def run(years, split, extract_path, output, parquet=False, csv=True, memory_limit="4GB"):
     """Run all the steps in order."""
+    assert parquet or csv, "nothing would be saved: set parquet = True, csv = True, or both"
     print("=" * 60)
     started = time.time()
     features = {"year": True, "user_id": True, "artist_title": True}      # what this table needs, fixed
@@ -117,7 +121,7 @@ def run(years, split, extract_path, output, memory_limit="4GB"):
         select_listens(con, extract_path, years, buckets, log)
         remove_duplicates(con, True, log)
         log.update(build_table(con))
-        save_table(con, output, years, buckets, settings, log)
+        save_table(con, output, years, buckets, settings, log, parquet=parquet, csv=csv)
     finally:
         con.close()
         shutil.rmtree(work, ignore_errors=True)
