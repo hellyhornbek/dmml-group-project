@@ -26,6 +26,10 @@ Run all cells of [`session_features.ipynb`](session_features.ipynb) in this fold
 
 [`Sessions_overview.ipynb`](Sessions_overview.ipynb) shows the key numbers, columns and first rows of both files. If a file is missing, it says which notebook makes it.
 
+## 4. Cluster the sessions (K-means + elbow method)
+
+Run all cells of [`kmeans_elbow.ipynb`](kmeans_elbow.ipynb). It clusters the session features with K-means for K = 1-10, picks K with the elbow method (checked with the silhouette score), describes the clusters and writes `session_clusters_k<K>_bucket_00_04_2023.csv` (`session_id`, `user_id`, `cluster`). Settings (features, K range) are in its first code cell; the steps are in [`src/kmeans_elbow.py`](src/kmeans_elbow.py).
+
 ## Other years or buckets
 
 The file names come from `YEARS` and `SPLIT`: for example, `YEARS = [2024]` and `SPLIT = range(0, 10)` give `session_listens_bucket_00_09_2024`. With other settings, change `INPUT`/`OUTPUT` in `session_features.ipynb` and `SESSIONS_FILE`/`FEATURES_FILE` in `Sessions_overview.ipynb` to the new names.
