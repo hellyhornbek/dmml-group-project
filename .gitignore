@@ -11,3 +11,7 @@ __pycache__/
 # Generated data (made by the notebooks, too large for git)
 /Assignment 02/Notebooks/RQ2_sessions/sessions.csv
 /Assignment 02/Extract/extract/
+
+# Large generated data
+Assignment 02/Hans/01_Preprocessing/Output_dev/
+Assignment 02/Hans/Listens_table/output/
