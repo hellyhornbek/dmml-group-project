@@ -1,0 +1,41 @@
+# RQ3 (Johan)
+
+Notebooks for research question 3. They use two data sets, both saved in `Processed Data/`:
+
+| File | One row per |
+|---|---|
+| `session_listens_bucket_00_04_2023.csv` | listen that is part of a listening session |
+| `session_features_bucket_00_04_2023.csv` | session, with the session features |
+
+The data files are too large for git (see `.gitignore`), so each person makes them on their own computer. Make them in this order: the features are made from the session listens.
+
+## 1. Make the session listens (Pre-Processing notebook)
+
+In [`../Pre-Processing/Pre-Processing.ipynb`](../Pre-Processing/Pre-Processing.ipynb) (setup and paths: see the README in the Pre-Processing folder):
+
+1. In section 1 (Settings) set `OWNER = "Johan"`, `YEARS = [2023]` and `SPLIT = range(0, 5)`, and run the cell.
+2. Run section 5 (Run the sessions table). Sections 2-4 are not needed for RQ3.
+
+**Result:** `session_listens_bucket_00_04_2023.csv` / `.parquet`, and a `_settings.txt` with the settings used.
+
+## 2. Make the session features
+
+Run all cells of [`session_features.ipynb`](session_features.ipynb) in this folder. It reads the session listens file and writes `session_features_bucket_00_04_2023.csv`. Each feature is explained in the notebook. Rerunning overwrites the file.
+
+## 3. Check the data (optional)
+
+[`Sessions_overview.ipynb`](Sessions_overview.ipynb) shows the key numbers, columns and first rows of both files. If a file is missing, it says which notebook makes it.
+
+## Other years or buckets
+
+The file names come from `YEARS` and `SPLIT`: for example, `YEARS = [2024]` and `SPLIT = range(0, 10)` give `session_listens_bucket_00_09_2024`. With other settings, change `INPUT`/`OUTPUT` in `session_features.ipynb` and `SESSIONS_FILE`/`FEATURES_FILE` in `Sessions_overview.ipynb` to the new names.
+
+## Reading the CSVs in pandas
+
+Use `keep_default_na=False, na_values=[""]`:
+
+```python
+df = pd.read_csv(path, keep_default_na=False, na_values=[""])
+```
+
+By default pandas reads text such as `None`, `NULL` or `N/A` as missing, and those are real artist, track and album names in this data.

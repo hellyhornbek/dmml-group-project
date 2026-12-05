@@ -45,7 +45,8 @@ Use from the notebook:
         extract_path=EXTRACT_PATH, mb_path=MB_PATH, mbcan_path=MBCAN_PATH, genre_tax_path=GENRE_TAX_PATH,
         output=OUTPUT, parquet=True, csv=False, memory_limit=MEMORY_LIMIT)
 
-Output file name: sessions_bucket_<first>_<last>_<year or first_last year>.parquet
+Output file name: session_listens_bucket_<first>_<last>_<year or first_last year>.parquet
+(one row per listen in a session; the per-session table is made from it by RQ3's session_features.ipynb)
 """
 
 import os, shutil, tempfile, time
@@ -245,7 +246,7 @@ def save_sessions(con, output, years, buckets, features, settings, log, parquet,
     print(f"[9/9] Saving to {output}")
     Path(output).mkdir(parents=True, exist_ok=True)
     span = f"{years[0]}" if len(years) == 1 else f"{years[0]}_{years[-1]}"
-    stem = f"sessions_bucket_{min(buckets):02d}_{max(buckets):02d}_{span}"
+    stem = f"session_listens_bucket_{min(buckets):02d}_{max(buckets):02d}_{span}"
 
     extra = [name for name in ("release_year", "genre", "genre_family") if features.get(name)]
     shown = [name for name in ("release_year", "genre") if name in extra]        # in this order, genre_family last
