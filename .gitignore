@@ -15,3 +15,14 @@ __pycache__/
 # Large generated data
 Assignment 02/Hans/01_Preprocessing/Output_dev/
 Assignment 02/Hans/Listens_table/output/
+
+# Raw dumps and unpacked tables (too large for git; the .txt placeholders stay tracked)
+/Assignment 02/Raw data/**/*.tar.bz2
+/Assignment 02/Raw data/**/*.tar.zst
+/Assignment 02/Raw data/**/*.md5
+/Assignment 02/Raw data/**/MD5SUMS
+/Assignment 02/Raw data/MusicBrainz Full/tables/
+
+# Tables made by the Pre-Processing notebook (per RQ, or Output/ when OWNER = None)
+/Assignment_02_solution/RQ*/Processed Data/
+/Assignment_02_solution/Pre-Processing/Output/

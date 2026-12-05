@@ -65,7 +65,7 @@ def fit_kmeans(X, k, random_state=42, n_init=10):
     return KMeans(n_clusters=k, random_state=random_state, n_init=n_init).fit(X)
 
 
-def try_ks(X, ks, random_state=42, n_init=10, silhouette_sample=10_000):
+def try_ks(X, ks, random_state=42, n_init=10, silhouette_sample=10_000, verbose=True):
     """Fit K-means for every K in ks and return one row per K with:
 
     wcss        within-cluster sum of squares (lower = tighter clusters; always falls as K grows)
@@ -73,15 +73,17 @@ def try_ks(X, ks, random_state=42, n_init=10, silhouette_sample=10_000):
     silhouette  mean silhouette score, -1 to 1 (higher = better separated clusters; not defined for K = 1)
 
     The silhouette compares every point with every other point, which is too slow for all
-    sessions, so it is computed on a random sample of `silhouette_sample` sessions."""
+    sessions, so it is computed on a random sample of `silhouette_sample` sessions
+    (None = skip the silhouette, which makes the run much faster)."""
     rows = []
     for k in ks:
         model = fit_kmeans(X, k, random_state, n_init)
         sil = np.nan
-        if k > 1:
+        if k > 1 and silhouette_sample:
             sil = silhouette_score(X, model.labels_, sample_size=min(silhouette_sample, len(X)), random_state=random_state)
         rows.append({"k": k, "wcss": model.inertia_, "silhouette": sil})
-        print(f"K = {k:>2}: WCSS = {model.inertia_:>12,.0f}" + (f", silhouette = {sil:.3f}" if k > 1 else ""))
+        if verbose:
+            print(f"K = {k:>2}: WCSS = {model.inertia_:>12,.0f}" + (f", silhouette = {sil:.3f}" if not np.isnan(sil) else ""))
 
     results = pd.DataFrame(rows)
     results["wcss_drop"] = (-results["wcss"].pct_change() * 100).round(1)
@@ -90,21 +92,30 @@ def try_ks(X, ks, random_state=42, n_init=10, silhouette_sample=10_000):
     return results[["k", "wcss", "wcss_drop", "silhouette"]]
 
 
-def find_elbow(results):
+def find_elbow(results, verbose=True):
     """The elbow of the WCSS curve, found with KneeLocator (the kneed library, as in the lecture):
     the K where the curve is furthest below the straight line from its first to its last point."""
     knee = KneeLocator(results["k"], results["wcss"], curve="convex", direction="decreasing").elbow
     if knee is None:
-        print("KneeLocator found no elbow: choose K by looking at the plot")
+        if verbose:
+            print("KneeLocator found no elbow: choose K by looking at the plot")
         return None
     knee = int(knee)
-    print(f"The elbow is at K = {knee}")
+    if verbose:
+        print(f"The elbow is at K = {knee}")
     return knee
 
 
 # ------------------------------------------------------------------
 #  Plots
 # ------------------------------------------------------------------
+
+def finish(fig, save_path=None):
+    """Save the figure (if a path is given) and show it."""
+    if save_path:
+        fig.savefig(save_path, dpi=200, bbox_inches="tight")
+    plt.show()
+
 
 def _style(ax, title, xlabel, ylabel):
     ax.set_title(title, loc="left", color=TEXT, fontsize=12)
@@ -164,7 +175,7 @@ def cluster_profiles(df, labels, columns):
     return profile
 
 
-def plot_centroids(model, columns):
+def plot_centroids(model, columns, title="Cluster centres (standard deviations from the average session)", save_path=None):
     """Heatmap of the cluster centres in standardised units: how far above (red) or below (blue)
     the average session each cluster is on each feature, in standard deviations."""
     from matplotlib.colors import LinearSegmentedColormap
@@ -183,6 +194,6 @@ def plot_centroids(model, columns):
     ax.tick_params(length=0, colors=TEXT_SOFT)
     for spine in ax.spines.values():
         spine.set_visible(False)
-    ax.set_title("Cluster centres (standard deviations from the average session)", loc="left", color=TEXT, fontsize=12)
+    ax.set_title(title, loc="left", color=TEXT, fontsize=12)
     fig.colorbar(image, ax=ax, shrink=0.8, label="standard deviations from the average")
-    plt.show()
+    finish(fig, save_path)

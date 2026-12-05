@@ -1,0 +1,147 @@
+"""
+feature_experiment.py - does K-means choose the same K when the features change?
+
+Used by kmeans_feature_experiment.ipynb. Every scenario is a list of features. Each one is
+run with the same procedure as kmeans_elbow.ipynb (scale -> K-means for every K -> elbow),
+so the only thing that differs between scenarios is the features.
+
+    per_k, summary, labels, models = run_experiment(df, SCENARIOS, K_RANGE)
+    plot_chosen_k(summary)
+    plot_wcss_curves(per_k, summary)
+    plot_silhouette_curves(per_k, summary)
+"""
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.metrics import adjusted_rand_score
+
+from src.kmeans_elbow import (BLUE, RED, TEXT, TEXT_SOFT, _style, find_elbow, finish,
+                              fit_kmeans, scale, try_ks)
+
+# one fixed colour per scenario, in the order the scenarios are listed (blue, orange, aqua, yellow)
+SCENARIO_COLOURS = ["#257de0", "#f47230", "#00b894", "#f2a600"]
+
+
+# ------------------------------------------------------------------
+#  Run
+# ------------------------------------------------------------------
+
+def run_experiment(df, scenarios, ks, random_state=42, n_init=10, silhouette_sample=10_000):
+    """Run the elbow procedure for every scenario.
+
+    Returns
+    per_k    one row per scenario and K: wcss, wcss_left_% (WCSS as % of the WCSS at K = 1), silhouette
+    summary  one row per scenario: the elbow K, the K with the best silhouette, and how similar
+             its clustering (at its elbow K) is to the first scenario's (adjusted Rand index)
+    labels   {scenario: cluster of each session, at the scenario's elbow K}
+    models   {scenario: the K-means model at the scenario's elbow K}
+
+    WCSS grows with the number of features (each standardised feature adds the same amount
+    of spread), so raw WCSS cannot be compared between scenarios. wcss_left_% can: it is the
+    share of the spread that is still inside the clusters."""
+    per_k, rows, labels, models = [], [], {}, {}
+    for name, features in scenarios.items():
+        X = scale(df, features)
+        res = try_ks(X, ks, random_state, n_init, silhouette_sample, verbose=False)
+        res.insert(0, "scenario", name)
+        res["wcss_left_%"] = (res["wcss"] / res.loc[res["k"] == 1, "wcss"].iloc[0] * 100).round(1)
+        per_k.append(res)
+
+        elbow = find_elbow(res, verbose=False)
+        best = res.loc[res["silhouette"].idxmax()]
+        model = fit_kmeans(X, elbow, random_state, n_init)
+        labels[name], models[name] = model.labels_, model
+
+        rows.append({"scenario": name,
+                     "features": ", ".join(features),
+                     "n_features": len(features),
+                     "elbow_k": elbow,
+                     "silhouette_at_elbow": res.loc[res["k"] == elbow, "silhouette"].iloc[0],
+                     "best_silhouette_k": int(best["k"]),
+                     "best_silhouette": best["silhouette"],
+                     "wcss_left_at_elbow_%": res.loc[res["k"] == elbow, "wcss_left_%"].iloc[0]})
+        print(f"{name:<32} elbow K = {elbow}, best silhouette at K = {int(best['k'])}")
+
+    summary = pd.DataFrame(rows)
+    baseline = next(iter(labels.values()))
+    summary["ari_vs_baseline"] = [round(adjusted_rand_score(baseline, labels[n]), 3) for n in summary["scenario"]]
+    return pd.concat(per_k, ignore_index=True), summary, labels, models
+
+
+def seed_check(df, scenarios, ks, seeds, n_init=10):
+    """The elbow K of every scenario for several random seeds (no silhouette, to keep it fast).
+    If a scenario's elbow K changes with the seed, its elbow is not a stable result."""
+    table = {}
+    for name, features in scenarios.items():
+        X = scale(df, features)
+        table[name] = [find_elbow(try_ks(X, ks, seed, n_init, silhouette_sample=None, verbose=False), verbose=False)
+                       for seed in seeds]
+        print(f"{name:<32} elbow K per seed: {table[name]}")
+    out = pd.DataFrame(table, index=[f"seed {s}" for s in seeds]).T
+    out.index.name = "scenario"
+    out["same_k_every_seed"] = out.nunique(axis=1) == 1
+    return out
+
+
+def cluster_overlap(labels_a, labels_b, name_a="baseline", name_b="variant"):
+    """Where the sessions of each cluster in A end up in B, in % of A's cluster (rows sum to 100).
+    A row with one value near 100 means that cluster survived the change of features."""
+    table = pd.crosstab(pd.Series(labels_a, name=f"{name_a} cluster"),
+                        pd.Series(labels_b, name=f"{name_b} cluster"), normalize="index")
+    return (table * 100).round(1)
+
+
+# ------------------------------------------------------------------
+#  Plots
+# ------------------------------------------------------------------
+
+def _colours(summary):
+    return dict(zip(summary["scenario"], SCENARIO_COLOURS))
+
+
+def plot_chosen_k(summary, ks, save_path=None):
+    """The headline: for each scenario, the K chosen by the elbow (filled dot) and the K with the
+    best silhouette score (ring). Scenarios with the same answer line up in one column."""
+    fig, ax = plt.subplots(figsize=(8, 0.7 * len(summary) + 1.6))
+    y = np.arange(len(summary))[::-1]
+    ax.scatter(summary["elbow_k"], y, s=140, color=BLUE, zorder=3, label="elbow K")
+    ax.scatter(summary["best_silhouette_k"], y, s=320, facecolors="none", edgecolors=RED, linewidths=2,
+               zorder=4, label="best silhouette K")
+    ax.set_yticks(y, summary["scenario"])
+    ax.set_xticks(list(ks))
+    ax.set_xlim(min(ks) - 0.5, max(ks) + 0.5)
+    ax.set_ylim(-0.7, len(summary) - 0.3)
+    _style(ax, "Chosen K per scenario", "Number of clusters K", "")
+    ax.grid(axis="x", color="#e5e5e5", linewidth=0.8)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.25), ncol=2, frameon=False, labelcolor=TEXT)
+    finish(fig, save_path)
+
+
+def _plot_curves(per_k, summary, column, title, ylabel, save_path, skip_k1=False):
+    colours = _colours(summary)
+    fig, ax = plt.subplots(figsize=(9, 5))
+    for _, row in summary.iterrows():
+        res = per_k[per_k["scenario"] == row["scenario"]]
+        if skip_k1:
+            res = res[res["k"] > 1]
+        c = colours[row["scenario"]]
+        ax.plot(res["k"], res[column], color=c, linewidth=2, marker="o", markersize=6, label=row["scenario"])
+        at = res[res["k"] == row["elbow_k"]]   # ring the scenario's elbow
+        ax.scatter(at["k"], at[column], s=170, facecolors="none", edgecolors=c, linewidths=2, zorder=3)
+    _style(ax, title, "Number of clusters K", ylabel)
+    ax.set_xticks(sorted(per_k["k"].unique()) if not skip_k1 else sorted(per_k.loc[per_k["k"] > 1, "k"].unique()))
+    ax.legend(frameon=False, labelcolor=TEXT, title="scenario (ring = its elbow)", title_fontsize=9)
+    finish(fig, save_path)
+
+
+def plot_wcss_curves(per_k, summary, save_path=None):
+    """WCSS as % of the WCSS at K = 1, one line per scenario, with each scenario's elbow ringed."""
+    _plot_curves(per_k, summary, "wcss_left_%", "WCSS left, as % of K = 1 (lower = tighter clusters)",
+                 "WCSS (% of K = 1)", save_path)
+
+
+def plot_silhouette_curves(per_k, summary, save_path=None):
+    """Silhouette score per K, one line per scenario, with each scenario's elbow ringed."""
+    _plot_curves(per_k, summary, "silhouette", "Silhouette score (higher = better separated clusters)",
+                 "Mean silhouette score", save_path, skip_k1=True)
