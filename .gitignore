@@ -26,3 +26,6 @@ Assignment 02/Hans/Listens_table/output/
 # Tables made by the Pre-Processing notebook (per RQ, or Output/ when OWNER = None)
 /Assignment_02_solution/RQ*/Processed Data/
 /Assignment_02_solution/Pre-Processing/Output/
+
+# Tables and figures made by the RQ3 experiment notebooks (rerun the notebook to make them)
+/Assignment_02_solution/RQ3 (Johan)/Results/

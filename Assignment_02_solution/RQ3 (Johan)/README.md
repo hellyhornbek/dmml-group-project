@@ -32,7 +32,7 @@ Run all cells of [`kmeans_elbow.ipynb`](kmeans_elbow.ipynb). It clusters the ses
 
 ## 5. Experiment: does the choice of features change K?
 
-Run all cells of [`kmeans_feature_experiment.ipynb`](kmeans_feature_experiment.ipynb) (about 8 minutes). It repeats the clustering for a baseline and three feature variations (drop `n_listens`, `album_share` instead of `artist_share`, add `album_share`) and compares the chosen K, the silhouette score, how alike the clusters are (adjusted Rand index) and whether K holds across random seeds. Tables and figures for the report are saved in `Results/kmeans_feature_experiment/` (tracked by git, unlike `Processed Data/`).
+Run all cells of [`kmeans_feature_experiment.ipynb`](kmeans_feature_experiment.ipynb) (about 8 minutes). It repeats the clustering for a baseline and three feature variations (drop `n_listens`, `album_share` instead of `artist_share`, add `album_share`) and compares the chosen K, the silhouette score, how alike the clusters are (adjusted Rand index) and whether K holds across random seeds. Tables and figures for the report are saved in `Results/kmeans_feature_experiment/` (not in git, see `.gitignore`: rerun the notebook to make them).
 
 ## Other years or buckets
 

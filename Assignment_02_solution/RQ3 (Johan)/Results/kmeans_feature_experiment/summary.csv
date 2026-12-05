@@ -1,5 +1,0 @@
-scenario,features,n_features,elbow_k,silhouette_at_elbow,best_silhouette_k,best_silhouette,wcss_left_at_elbow_%,ari_vs_baseline
-Baseline,"n_listens, repeat_share, artist_share, n_genres",4,4,0.354,4,0.354,39.0,1.0
-1. Drop length,"repeat_share, artist_share, n_genres",3,4,0.429,4,0.429,28.1,0.632
-2. Album instead of artist,"n_listens, repeat_share, album_share, n_genres",4,4,0.36,4,0.36,38.8,0.806
-3. Add album,"n_listens, repeat_share, artist_share, n_genres, album_share",5,4,0.358,4,0.358,37.4,0.85

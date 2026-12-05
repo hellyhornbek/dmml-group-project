@@ -1,5 +1,0 @@
-Baseline (n_listens, repeat_share, artist_share, n_genres): elbow at K = 4, silhouette 0.354 (best silhouette at K = 4).
-1. Drop length: elbow at K = 4 (same K), silhouette 0.429, best silhouette at K = 4, ARI vs baseline = 0.63.
-2. Album instead of artist: elbow at K = 4 (same K), silhouette 0.360, best silhouette at K = 4, ARI vs baseline = 0.81.
-3. Add album: elbow at K = 4 (same K), silhouette 0.358, best silhouette at K = 4, ARI vs baseline = 0.85.
-Same elbow K for all 5 seeds: Baseline, 1. Drop length, 2. Album instead of artist, 3. Add album.
