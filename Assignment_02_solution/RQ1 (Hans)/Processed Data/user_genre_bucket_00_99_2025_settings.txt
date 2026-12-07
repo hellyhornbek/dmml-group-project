@@ -1,0 +1,21 @@
+user_genre and user_year, bucket_00_99_2025
+made: 2026-12-07 11:35
+
+years: 2025-2025
+buckets: 0-99
+genre_family: True
+drop_duplicates: True
+missing genre: kept in total_listens, no row in user_genre
+
+what happened:
+listens_selected: 103273091
+users: 10671
+duplicates_dropped: 491859
+listens_found_in_musicbrainz: 82675313
+listens_genre_not_in_taxonomy: 0
+listens: 102781232
+labelled_listens: 70222745
+user_years: 10671
+user_genre_rows: 1455382
+genres: 1402
+median_coverage_pct: 71.3
