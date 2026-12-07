@@ -30,9 +30,9 @@ Run all cells of [`01_session_features.ipynb`](01_session_features.ipynb) in thi
 
 Run all cells of [`03_feature_experiment.ipynb`](03_feature_experiment.ipynb) (about 8 minutes). It repeats the clustering for a base, E0 (`repeat_share`, `artist_share`), and four variations: E1 `album_share` instead of `artist_share`, E2 E0 + `album_share`, E3 E0 + `n_listens`, and E4 E0 + `n_genres` (only sessions where at least half the listens have a genre). For each it compares the chosen K, the silhouette score, how alike the clusters are to E0's (adjusted Rand index) and whether K holds across random seeds. The scenarios are set in the notebook's first code cell; the steps are in [`src/feature_experiment.py`](src/feature_experiment.py). Tables and figures for the report are saved in `Results/03_feature_experiment/` (not in git, see `.gitignore`: rerun the notebook to make them).
 
-## 5. Cluster the sessions (K-means + elbow method)
+## 5. Cluster the sessions and describe the clusters
 
-Run all cells of [`04_kmeans_clustering.ipynb`](04_kmeans_clustering.ipynb). It clusters the sessions on `repeat_share` and `artist_share` (E0, chosen in step 4) with K-means for K = 1-10, picks K with the elbow method (checked with the silhouette score), describes the clusters, shows them in a 2D scatter plot and writes `session_clusters_k<K>_bucket_00_04_2023.csv` (`session_id`, `user_id`, `cluster`). Settings (features, K range) are in its first code cell; the steps are in [`src/kmeans_elbow.py`](src/kmeans_elbow.py).
+Run all cells of [`04_kmeans_clustering.ipynb`](04_kmeans_clustering.ipynb) (about 1 minute). It needs both data files. It clusters the sessions with K-means on `repeat_share` and `artist_share` with K = 3 (E0 and K chosen in step 4, checked once more with the elbow method), and names the clusters **focused**, **repeat** and **exploring**. It then describes them: a 2D scatter plot, the features K-means did not use, a typical session from each cluster, the genres played in each, and how the types are spread over the users. It writes `session_clusters_k3_bucket_00_04_2023.csv` (`session_id`, `user_id`, `cluster`, `cluster_name`). Settings are in its first code cell; the steps are in [`src/kmeans_elbow.py`](src/kmeans_elbow.py) and [`src/describe_clusters.py`](src/describe_clusters.py).
 
 ## Other years or buckets
 
