@@ -1,0 +1,49 @@
+# RQ3 (Johan)
+
+Notebooks for research question 3. They use two data sets, both saved in `Processed Data/`:
+
+| File | One row per |
+|---|---|
+| `session_listens_bucket_00_04_2023.csv` | listen that is part of a listening session |
+| `session_features_bucket_00_04_2023.csv` | session, with the session features |
+
+The data files are too large for git (see `.gitignore`), so each person makes them on their own computer. Make them in this order: the features are made from the session listens.
+
+## 1. Make the session listens (Pre-Processing notebook)
+
+In [`../Pre-Processing/Pre-Processing.ipynb`](../Pre-Processing/Pre-Processing.ipynb) (setup and paths: see the README in the Pre-Processing folder):
+
+1. In section 1 (Settings) set `OWNER = "Johan"`, `YEARS = [2023]` and `SPLIT = range(0, 5)`, and run the cell.
+2. Run section 5 (Run the sessions table). Sections 2-4 are not needed for RQ3.
+
+**Result:** `session_listens_bucket_00_04_2023.csv` / `.parquet`, and a `_settings.txt` with the settings used.
+
+## 2. Make the session features
+
+Run all cells of [`session_features.ipynb`](session_features.ipynb) in this folder. It reads the session listens file and writes `session_features_bucket_00_04_2023.csv`. Each feature is explained in the notebook. Rerunning overwrites the file.
+
+## 3. Check the data (optional)
+
+[`Sessions_overview.ipynb`](Sessions_overview.ipynb) shows the key numbers, columns and first rows of both files. If a file is missing, it says which notebook makes it.
+
+## 4. Cluster the sessions (K-means + elbow method)
+
+Run all cells of [`kmeans_elbow.ipynb`](kmeans_elbow.ipynb). It clusters the session features with K-means for K = 1-10, picks K with the elbow method (checked with the silhouette score), describes the clusters and writes `session_clusters_k<K>_bucket_00_04_2023.csv` (`session_id`, `user_id`, `cluster`). Settings (features, K range) are in its first code cell; the steps are in [`src/kmeans_elbow.py`](src/kmeans_elbow.py).
+
+## 5. Experiment: does the choice of features change K?
+
+Run all cells of [`kmeans_feature_experiment.ipynb`](kmeans_feature_experiment.ipynb) (about 8 minutes). It repeats the clustering for a baseline and three feature variations (drop `n_listens`, `album_share` instead of `artist_share`, add `album_share`) and compares the chosen K, the silhouette score, how alike the clusters are (adjusted Rand index) and whether K holds across random seeds. Tables and figures for the report are saved in `Results/kmeans_feature_experiment/` (not in git, see `.gitignore`: rerun the notebook to make them).
+
+## Other years or buckets
+
+The file names come from `YEARS` and `SPLIT`: for example, `YEARS = [2024]` and `SPLIT = range(0, 10)` give `session_listens_bucket_00_09_2024`. With other settings, change `INPUT`/`OUTPUT` in `session_features.ipynb` and `SESSIONS_FILE`/`FEATURES_FILE` in `Sessions_overview.ipynb` to the new names.
+
+## Reading the CSVs in pandas
+
+Use `keep_default_na=False, na_values=[""]`:
+
+```python
+df = pd.read_csv(path, keep_default_na=False, na_values=[""])
+```
+
+By default pandas reads text such as `None`, `NULL` or `N/A` as missing, and those are real artist, track and album names in this data.
