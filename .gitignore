@@ -1,5 +1,6 @@
 # macOS
 .DS_Store
+._*
 
 # Python
 __pycache__/
@@ -29,3 +30,9 @@ Assignment 02/Hans/Listens_table/output/
 
 # Tables and figures made by the RQ3 experiment notebooks (rerun the notebook to make them)
 /Assignment_02_solution/RQ3 (Johan)/Results/
+
+# RQ2 input tables (copied from Pre-Processing, the artist table alone is about 1 GB)
+/Assignment_02_solution/RQ2 (Bastian)/Data/
+
+# DuckDB spill files (temporary, can be several GB)
+.duckdb_tmp/
