@@ -46,7 +46,7 @@ Use from the notebook:
         output=OUTPUT, parquet=True, csv=False, memory_limit=MEMORY_LIMIT)
 
 Output file name: session_listens_bucket_<first>_<last>_<year or first_last year>.parquet
-(one row per listen in a session; the per-session table is made from it by RQ3's session_features.ipynb)
+(one row per listen in a session; the per-session table is made from it by RQ3's 01_session_features.ipynb)
 """
 
 import os, shutil, tempfile, time

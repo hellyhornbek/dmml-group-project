@@ -1,13 +1,13 @@
 """
 feature_experiment.py - does K-means choose the same K when the features change?
 
-Used by kmeans_feature_experiment.ipynb. Every scenario has an id (E0, E1, ...) and is a dict:
+Used by 03_feature_experiment.ipynb. Every scenario has an id (E0, E1, ...) and is a dict:
 
     {"name": "Base + genre",                         # shown in tables and plots
      "features": ["repeat_share", "artist_share", "n_genres"],
      "min_genre_coverage": 0.5}                      # optional: only cluster these sessions
 
-Each one is run with the same procedure as kmeans_elbow.ipynb (scale -> K-means for every
+Each one is run with the same procedure as 04_kmeans_clustering.ipynb (scale -> K-means for every
 K -> elbow). The first scenario is the baseline that the others are compared with.
 
     per_k, summary, labels, models = run_experiment(df, SCENARIOS, K_RANGE)

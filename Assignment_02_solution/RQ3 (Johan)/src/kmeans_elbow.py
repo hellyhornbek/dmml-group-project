@@ -1,7 +1,7 @@
 """
 kmeans_elbow.py - K-means on the session features, and the elbow method to choose K.
 
-Used by kmeans_elbow.ipynb, one function per step:
+Used by 04_kmeans_clustering.ipynb, one function per step:
 
     from src.kmeans_elbow import load_features, scale, try_ks, find_elbow, ...
 
