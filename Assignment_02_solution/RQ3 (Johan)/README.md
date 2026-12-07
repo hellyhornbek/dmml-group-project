@@ -28,7 +28,7 @@ Run all cells of [`session_features.ipynb`](session_features.ipynb) in this fold
 
 ## 4. Cluster the sessions (K-means + elbow method)
 
-Run all cells of [`kmeans_elbow.ipynb`](kmeans_elbow.ipynb). It clusters the session features with K-means for K = 1-10, picks K with the elbow method (checked with the silhouette score), describes the clusters and writes `session_clusters_k<K>_bucket_00_04_2023.csv` (`session_id`, `user_id`, `cluster`). Settings (features, K range) are in its first code cell; the steps are in [`src/kmeans_elbow.py`](src/kmeans_elbow.py).
+Run all cells of [`kmeans_elbow.ipynb`](kmeans_elbow.ipynb). It clusters the sessions on `repeat_share` and `artist_share` (E0 in the experiment below) with K-means for K = 1-10, picks K with the elbow method (checked with the silhouette score), describes the clusters, shows them in a 2D scatter plot and writes `session_clusters_k<K>_bucket_00_04_2023.csv` (`session_id`, `user_id`, `cluster`). Settings (features, K range) are in its first code cell; the steps are in [`src/kmeans_elbow.py`](src/kmeans_elbow.py).
 
 ## 5. Experiment: does the choice of features change K?
 

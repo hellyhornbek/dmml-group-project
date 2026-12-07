@@ -175,6 +175,50 @@ def cluster_profiles(df, labels, columns):
     return profile
 
 
+CLUSTER_COLOURS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"]   # fixed order: cluster 0, 1, 2, ...
+
+
+def plot_clusters_2d(df, labels, x, y, sample=20_000, random_state=42, title=None, save_path=None):
+    """Scatter plot of the sessions on two features, coloured by cluster, in the original units.
+
+    Only works for exactly two features, which is why it is only shown when K-means clusters on two.
+    With ~250,000 sessions the points would cover each other, so a random sample of `sample`
+    sessions is drawn (the cluster centres are computed from all sessions). Points are small and
+    see-through, so dense areas look darker. The centres are drawn as large rings."""
+    labels = np.asarray(labels)
+    k = len(np.unique(labels))
+    if k > len(CLUSTER_COLOURS):
+        raise ValueError(f"at most {len(CLUSTER_COLOURS)} clusters can be coloured, got {k}")
+
+    rng = np.random.default_rng(random_state)
+    idx = rng.choice(len(df), size=min(sample, len(df)), replace=False)
+    pts = df[[x, y]].to_numpy()[idx]
+    pts_labels = labels[idx]
+    centres = df[[x, y]].groupby(labels).mean()
+    shares = pd.Series(labels).value_counts(normalize=True).sort_index() * 100
+
+    fig, ax = plt.subplots(figsize=(8, 6))
+    for c in range(k):
+        mask = pts_labels == c
+        ax.scatter(pts[mask, 0], pts[mask, 1], s=6, alpha=0.25, color=CLUSTER_COLOURS[c], linewidths=0,
+                   label=f"cluster {c} ({shares[c]:.0f}% of sessions)")
+    for c in range(k):
+        cx, cy = centres.loc[c, x], centres.loc[c, y]
+        ax.scatter([cx], [cy], s=220, color=CLUSTER_COLOURS[c], edgecolors="white", linewidths=2.5, zorder=3)
+        ax.annotate(f"cluster {c}", (cx, cy), xytext=(12, 8), textcoords="offset points",
+                    color=TEXT, fontsize=10, fontweight="bold")
+
+    _style(ax, title or f"Sessions by cluster ({len(idx):,} of {len(df):,} sessions shown; large dots = cluster centres)",
+           x, y)
+    ax.grid(axis="x", color="#e5e5e5", linewidth=0.8)
+    legend = ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1), frameon=False, markerscale=3)
+    for handle in legend.legend_handles:
+        handle.set_alpha(1)
+    for text in legend.get_texts():
+        text.set_color(TEXT)
+    finish(fig, save_path)
+
+
 def plot_centroids(model, columns, title="Cluster centres (standard deviations from the average session)", save_path=None):
     """Heatmap of the cluster centres in standardised units: how far above (red) or below (blue)
     the average session each cluster is on each feature, in standard deviations."""
