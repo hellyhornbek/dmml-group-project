@@ -1,9 +1,15 @@
 """
-next_step.py - predict what kind of step the next listen in a session is.
+next_listen.py - predict what kind of step the next listen in a session is.
 
-Used by 05_next_step_model.ipynb, one function per step:
+Used by 05_next_listen_experiment.ipynb (choose the model) and 06_next_listen_model.ipynb (the chosen
+model on the test months). Both start from the same examples:
 
-    from src.next_step import load_listens, label_transitions, prefix_features, ...
+    from src.next_listen import build_examples, ...
+
+    listens, examples, periods, centres = build_examples(LISTENS_FILE, FEATURES_FILE, MIN_KNOWN,
+                                                         TRAIN_MONTHS, VAL_MONTHS, TEST_MONTHS)
+
+build_examples runs these steps, which can also be called one by one:
 
     listens  = label_transitions(load_listens(LISTENS_FILE))   # a label for every listen after the first
     examples = prefix_features(listens, MIN_KNOWN)            # one row per "known so far -> next step"
@@ -179,6 +185,28 @@ def assign_clusters(examples, scaler, model):
     """The cluster of the nearest centre for the session so far (its prefix repeat_share and artist_share).
     The cluster can change during a session, as more listens are known."""
     return model.predict(scaler.transform(examples[CLUSTER_FEATURES])).astype("int8")
+
+
+# ------------------------------------------------------------------
+#  All data steps in one
+# ------------------------------------------------------------------
+
+def build_examples(listens_file, features_file, min_known, train_months, val_months, test_months,
+                   k=3, random_state=42):
+    """Load and label the listens, make one example per listen after the first `min_known`, give each
+    a period (sessions starting in other months are dropped) and the session type so far, with K-means
+    fitted on the training sessions only.
+
+    Returns the labelled listens, the examples, the sessions and examples per period, and the
+    cluster centres (in the original units)."""
+    listens = label_transitions(load_listens(listens_file))
+    examples = prefix_features(listens, min_known)
+    examples, periods = add_period(examples, train_months, val_months, test_months)
+    examples = examples[examples["period"] != "unused"].reset_index(drop=True)
+    train_sessions = examples.loc[examples["period"] == "train", "session_id"].unique()
+    scaler, model, centres = fit_session_clusters(features_file, train_sessions, k, random_state)
+    examples["cluster"] = assign_clusters(examples, scaler, model)
+    return listens, examples, periods, centres
 
 
 # ------------------------------------------------------------------
