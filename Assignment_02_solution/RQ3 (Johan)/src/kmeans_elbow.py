@@ -1,7 +1,7 @@
 """
 kmeans_elbow.py - K-means on the session features, and the elbow method to choose K.
 
-Used by kmeans_elbow.ipynb, one function per step:
+Used by 04_kmeans_clustering.ipynb, one function per step:
 
     from src.kmeans_elbow import load_features, scale, try_ks, find_elbow, ...
 
@@ -165,19 +165,108 @@ def plot_silhouette(results, elbow_k=None):
 #  Describe the clusters
 # ------------------------------------------------------------------
 
-def cluster_profiles(df, labels, columns):
+def _cluster_names(k, names=None):
+    """Names for clusters 0..k-1: the given names, or "cluster 0", "cluster 1", ..."""
+    return list(names) if names is not None else [f"cluster {c}" for c in range(k)]
+
+
+def cluster_profiles(df, labels, columns, names=None):
     """One row per cluster: its size, share of all sessions, and the mean of each feature
-    in the original units (so it can be read directly, e.g. "18 listens, 5% repeats")."""
+    in the original units (so it can be read directly, e.g. "18 listens, 5% repeats").
+    names: optional name per cluster number, used as the row labels."""
     profile = df[columns].groupby(labels).mean().round(2)
     profile.insert(0, "share_%", (pd.Series(labels).value_counts(normalize=True).sort_index() * 100).round(1))
     profile.insert(0, "sessions", pd.Series(labels).value_counts().sort_index())
+    profile.index = _cluster_names(len(profile), names)
     profile.index.name = "cluster"
     return profile
 
 
-def plot_centroids(model, columns, title="Cluster centres (standard deviations from the average session)", save_path=None):
+CLUSTER_COLOURS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17"]   # fixed order: cluster 0, 1, 2, ...
+
+
+def plot_clusters_2d(df, labels, x, y, sample=20_000, random_state=42, names=None,
+                     scaled=False, X=None, model=None, title=None, save_path=None):
+    """Scatter plot of the sessions on two features, coloured by cluster.
+
+    Only works for exactly two features, which is why it is only shown when K-means clusters on two.
+    With ~250,000 sessions the points would cover each other, so a random sample of `sample`
+    sessions is drawn (the cluster centres use all sessions). Points are small and see-through,
+    so dense areas look darker. The centres are drawn as large dots.
+    names: optional name per cluster number, used in the legend and the labels.
+
+    scaled=False  the original units (here shares from 0 to 1): easiest to read.
+    scaled=True   the standardised features K-means clustered on (X, and the fitted `model`, are
+                  then needed). Both axes get the same scale and 0 is the average session (dashed
+                  lines), so distances in the plot are the distances K-means used. The background is
+                  tinted by the cluster K-means gives each spot, so the borders between the clusters
+                  show: straight lines halfway between two centres."""
+    labels = np.asarray(labels)
+    k = len(np.unique(labels))
+    if k > len(CLUSTER_COLOURS):
+        raise ValueError(f"at most {len(CLUSTER_COLOURS)} clusters can be coloured, got {k}")
+    if scaled and (X is None or model is None):
+        raise ValueError("scaled=True needs X (the scaled features) and model (the fitted K-means)")
+
+    rng = np.random.default_rng(random_state)
+    idx = rng.choice(len(df), size=min(sample, len(df)), replace=False)
+    if scaled:
+        all_pts = np.asarray(X)[:, :2]
+        centres = np.asarray(model.cluster_centers_)
+    else:
+        all_pts = df[[x, y]].to_numpy()
+        centres = df[[x, y]].groupby(labels).mean().to_numpy()
+    pts, pts_labels = all_pts[idx], labels[idx]
+    shares = pd.Series(labels).value_counts(normalize=True).sort_index() * 100
+    names = _cluster_names(k, names)
+
+    fig, ax = plt.subplots(figsize=(9, 5.5) if scaled else (8, 6))
+
+    if scaled:
+        # tint every spot by the cluster K-means would give it: the borders between the tints are the cluster borders
+        pad = 0.3
+        x0, x1 = all_pts[:, 0].min() - pad, all_pts[:, 0].max() + pad
+        y0, y1 = all_pts[:, 1].min() - pad, all_pts[:, 1].max() + pad
+        gx, gy = np.meshgrid(np.linspace(x0, x1, 600), np.linspace(y0, y1, 400))
+        region = model.predict(np.column_stack([gx.ravel(), gy.ravel()])).reshape(gx.shape)
+        from matplotlib.colors import ListedColormap
+        ax.imshow(region, origin="lower", extent=(x0, x1, y0, y1), aspect="equal", alpha=0.10,
+                  cmap=ListedColormap(CLUSTER_COLOURS[:k]), vmin=-0.5, vmax=k - 0.5, interpolation="nearest")
+        ax.axvline(0, color=TEXT_SOFT, linestyle="--", linewidth=1, zorder=1)
+        ax.axhline(0, color=TEXT_SOFT, linestyle="--", linewidth=1, zorder=1)
+        ax.annotate("average session", (0, 0), xytext=(6, -14), textcoords="offset points",
+                    color=TEXT_SOFT, fontsize=9)
+        ax.set_xlim(x0, x1)
+        ax.set_ylim(y0, y1)
+        ax.set_aspect("equal")
+
+    for c in range(k):
+        mask = pts_labels == c
+        ax.scatter(pts[mask, 0], pts[mask, 1], s=6, alpha=0.25, color=CLUSTER_COLOURS[c], linewidths=0,
+                   label=f"{names[c]} ({shares[c]:.0f}% of sessions)")
+    for c in range(k):
+        cx, cy = centres[c]
+        ax.scatter([cx], [cy], s=220, color=CLUSTER_COLOURS[c], edgecolors="white", linewidths=2.5, zorder=3)
+        ax.annotate(names[c], (cx, cy), xytext=(12, 8), textcoords="offset points",
+                    color=TEXT, fontsize=10, fontweight="bold")
+
+    unit = " (standard deviations from the average)" if scaled else ""
+    default_title = (f"Sessions by cluster{', standardised' if scaled else ''} "
+                     f"({len(idx):,} of {len(df):,} sessions shown; large dots = cluster centres)")
+    _style(ax, title or default_title, x + unit, y + unit)
+    ax.grid(axis="x", color="#e5e5e5", linewidth=0.8)
+    legend = ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1), frameon=False, markerscale=3)
+    for handle in legend.legend_handles:
+        handle.set_alpha(1)
+    for text in legend.get_texts():
+        text.set_color(TEXT)
+    finish(fig, save_path)
+
+
+def plot_centroids(model, columns, names=None, title="Cluster centres (standard deviations from the average session)", save_path=None):
     """Heatmap of the cluster centres in standardised units: how far above (red) or below (blue)
-    the average session each cluster is on each feature, in standard deviations."""
+    the average session each cluster is on each feature, in standard deviations.
+    names: optional name per cluster number, used as the row labels."""
     from matplotlib.colors import LinearSegmentedColormap
 
     centres = pd.DataFrame(model.cluster_centers_, columns=columns)
@@ -190,7 +279,7 @@ def plot_centroids(model, columns, title="Cluster centres (standard deviations f
         for j in range(centres.shape[1]):
             ax.text(j, i, f"{centres.iat[i, j]:+.1f}", ha="center", va="center", color=TEXT, fontsize=10)
     ax.set_xticks(range(len(columns)), columns)
-    ax.set_yticks(range(len(centres)), [f"cluster {i}" for i in centres.index])
+    ax.set_yticks(range(len(centres)), _cluster_names(len(centres), names))
     ax.tick_params(length=0, colors=TEXT_SOFT)
     for spine in ax.spines.values():
         spine.set_visible(False)

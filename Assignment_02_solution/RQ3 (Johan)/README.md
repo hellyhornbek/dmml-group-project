@@ -1,6 +1,6 @@
 # RQ3 (Johan)
 
-Notebooks for research question 3. They use two data sets, both saved in `Processed Data/`:
+Notebooks for research question 3, numbered in the order to run them (step 1 is in the Pre-Processing folder). They use two data sets, both saved in `Processed Data/`:
 
 | File | One row per |
 |---|---|
@@ -20,23 +20,23 @@ In [`../Pre-Processing/Pre-Processing.ipynb`](../Pre-Processing/Pre-Processing.i
 
 ## 2. Make the session features
 
-Run all cells of [`session_features.ipynb`](session_features.ipynb) in this folder. It reads the session listens file and writes `session_features_bucket_00_04_2023.csv`. Each feature is explained in the notebook. Rerunning overwrites the file.
+Run all cells of [`01_session_features.ipynb`](01_session_features.ipynb) in this folder. It reads the session listens file and writes `session_features_bucket_00_04_2023.csv`. Each feature is explained in the notebook. Rerunning overwrites the file.
 
 ## 3. Check the data (optional)
 
-[`Sessions_overview.ipynb`](Sessions_overview.ipynb) shows the key numbers, columns and first rows of both files. If a file is missing, it says which notebook makes it.
+[`02_data_overview.ipynb`](02_data_overview.ipynb) shows the key numbers, columns and first rows of both files. If a file is missing, it says which notebook makes it.
 
-## 4. Cluster the sessions (K-means + elbow method)
+## 4. Experiment: which features to cluster on?
 
-Run all cells of [`kmeans_elbow.ipynb`](kmeans_elbow.ipynb). It clusters the session features with K-means for K = 1-10, picks K with the elbow method (checked with the silhouette score), describes the clusters and writes `session_clusters_k<K>_bucket_00_04_2023.csv` (`session_id`, `user_id`, `cluster`). Settings (features, K range) are in its first code cell; the steps are in [`src/kmeans_elbow.py`](src/kmeans_elbow.py).
+Run all cells of [`03_feature_experiment.ipynb`](03_feature_experiment.ipynb) (about 8 minutes). It repeats the clustering for a base, E0 (`repeat_share`, `artist_share`), and four variations: E1 `album_share` instead of `artist_share`, E2 E0 + `album_share`, E3 E0 + `n_listens`, and E4 E0 + `n_genres` (only sessions where at least half the listens have a genre). For each it compares the chosen K, the silhouette score, how alike the clusters are to E0's (adjusted Rand index) and whether K holds across random seeds. The scenarios are set in the notebook's first code cell; the steps are in [`src/feature_experiment.py`](src/feature_experiment.py). Tables and figures for the report are saved in `Results/03_feature_experiment/` (not in git, see `.gitignore`: rerun the notebook to make them).
 
-## 5. Experiment: does the choice of features change K?
+## 5. Cluster the sessions and describe the clusters
 
-Run all cells of [`kmeans_feature_experiment.ipynb`](kmeans_feature_experiment.ipynb) (about 8 minutes). It repeats the clustering for a baseline and three feature variations (drop `n_listens`, `album_share` instead of `artist_share`, add `album_share`) and compares the chosen K, the silhouette score, how alike the clusters are (adjusted Rand index) and whether K holds across random seeds. Tables and figures for the report are saved in `Results/kmeans_feature_experiment/` (not in git, see `.gitignore`: rerun the notebook to make them).
+Run all cells of [`04_kmeans_clustering.ipynb`](04_kmeans_clustering.ipynb) (about 1 minute). It needs both data files. It clusters the sessions with K-means on `repeat_share` and `artist_share` with K = 3 (E0 and K chosen in step 4, checked once more with the elbow method), and names the clusters **focused**, **repeat** and **exploring**. It then describes them: a 2D scatter plot, the features K-means did not use, a typical session from each cluster, the genres played in each, and how the types are spread over the users. It writes `session_clusters_k3_bucket_00_04_2023.csv` (`session_id`, `user_id`, `cluster`, `cluster_name`). Settings are in its first code cell; the steps are in [`src/kmeans_elbow.py`](src/kmeans_elbow.py) and [`src/describe_clusters.py`](src/describe_clusters.py).
 
 ## Other years or buckets
 
-The file names come from `YEARS` and `SPLIT`: for example, `YEARS = [2024]` and `SPLIT = range(0, 10)` give `session_listens_bucket_00_09_2024`. With other settings, change `INPUT`/`OUTPUT` in `session_features.ipynb` and `SESSIONS_FILE`/`FEATURES_FILE` in `Sessions_overview.ipynb` to the new names.
+The file names come from `YEARS` and `SPLIT`: for example, `YEARS = [2024]` and `SPLIT = range(0, 10)` give `session_listens_bucket_00_09_2024`. With other settings, change `INPUT`/`OUTPUT` in `01_session_features.ipynb` and `SESSIONS_FILE`/`FEATURES_FILE` in `02_data_overview.ipynb` to the new names.
 
 ## Reading the CSVs in pandas
 
