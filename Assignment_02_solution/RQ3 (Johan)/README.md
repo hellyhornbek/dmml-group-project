@@ -18,6 +18,10 @@ In [`../Pre-Processing/Pre-Processing.ipynb`](../Pre-Processing/Pre-Processing.i
 
 **Result:** `session_listens_bucket_00_04_2023.parquet`, and a `_settings.txt` with the settings used. The RQ3 notebooks only read the parquet file, so `csv = False` in section 1 is enough: with `csv = True` a large `.csv` copy (about 440 MB) is also written, which can be deleted.
 
+## 1b. Quick check: the 30-minute session gap (optional)
+
+[`00_session_gap_experiment.ipynb`](00_session_gap_experiment.ipynb) (under 1 minute) makes the sessions with a gap of 15, 30 and 45 minutes and compares the numbers. It needs the raw extract (set `EXTRACT_PATH` in its first code cell) but not MusicBrainz, and uses the steps of `Pre-Processing/Scripts/sessions.py` itself. Helpers: [`src/session_gap.py`](src/session_gap.py).
+
 ## 2. Make the session features
 
 Run all cells of [`01_session_features.ipynb`](01_session_features.ipynb) in this folder. It reads the session listens file and writes `session_features_bucket_00_04_2023.csv`. Each feature is explained in the notebook. Rerunning overwrites the file.
