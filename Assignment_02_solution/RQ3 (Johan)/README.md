@@ -4,7 +4,7 @@ Notebooks for research question 3, numbered in the order to run them (step 1 is 
 
 | File | One row per |
 |---|---|
-| `session_listens_bucket_00_04_2023.csv` | listen that is part of a listening session |
+| `session_listens_bucket_00_04_2023.parquet` | listen that is part of a listening session |
 | `session_features_bucket_00_04_2023.csv` | session, with the session features |
 
 The data files are too large for git (see `.gitignore`), so each person makes them on their own computer. Make them in this order: the features are made from the session listens.
@@ -16,7 +16,7 @@ In [`../Pre-Processing/Pre-Processing.ipynb`](../Pre-Processing/Pre-Processing.i
 1. In section 1 (Settings) set `OWNER = "Johan"`, `YEARS = [2023]` and `SPLIT = range(0, 5)`, and run the cell.
 2. Run section 5 (Run the sessions table). Sections 2-4 are not needed for RQ3.
 
-**Result:** `session_listens_bucket_00_04_2023.csv` / `.parquet`, and a `_settings.txt` with the settings used.
+**Result:** `session_listens_bucket_00_04_2023.parquet`, and a `_settings.txt` with the settings used. The RQ3 notebooks only read the parquet file, so `csv = False` in section 1 is enough: with `csv = True` a large `.csv` copy (about 440 MB) is also written, which can be deleted.
 
 ## 2. Make the session features
 
@@ -46,11 +46,13 @@ The steps of both notebooks are in [`src/next_listen.py`](src/next_listen.py); `
 
 ## Other years or buckets
 
-The file names come from `YEARS` and `SPLIT`: for example, `YEARS = [2024]` and `SPLIT = range(0, 10)` give `session_listens_bucket_00_09_2024`. With other settings, change `INPUT`/`OUTPUT` in `01_session_features.ipynb` and `SESSIONS_FILE`/`FEATURES_FILE` in `02_data_overview.ipynb` to the new names.
+The file names come from `YEARS` and `SPLIT`: for example, `YEARS = [2024]` and `SPLIT = range(0, 10)` give `session_listens_bucket_00_09_2024`. With other settings, change `INPUT`/`OUTPUT` in `01_session_features.ipynb`, `SESSIONS_FILE`/`FEATURES_FILE` in `02_data_overview.ipynb`, and the file names in the first code cell of 03-06 to the new names.
 
-## Reading the CSVs in pandas
+## Reading the files in pandas
 
-Use `keep_default_na=False, na_values=[""]`:
+The session listens are a parquet file: read them with `pd.read_parquet(path)`. Parquet stores missing values as missing, so nothing more is needed.
+
+The tables the notebooks write (`session_features_...`, `session_clusters_...`) are CSV files. Read them with `keep_default_na=False, na_values=[""]`:
 
 ```python
 df = pd.read_csv(path, keep_default_na=False, na_values=[""])
