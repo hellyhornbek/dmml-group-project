@@ -1,0 +1,5 @@
+item,test,n,statistic,p-value,median change,listeners up / same / down,effect size,effect measure,reject H0 (p < 0.0125)
+artists,A: Wilcoxon signed-rank (paired),81,2783.0,1.2130696383678936e-08,25.0,66 / 1 / 14,0.7179012345679012,rank-biserial r,True
+artists,B: Mann-Whitney U (independent),98 vs 926,67136.5,2.7097520676963348e-15,34.0,,0.7398124476572486,"P(n2025 > n2005), r = 0.48",True
+genres,A: Wilcoxon signed-rank (paired),81,2641.0,4.556345724175406e-10,2.0,65 / 5 / 11,0.8051948051948052,rank-biserial r,True
+genres,B: Mann-Whitney U (independent),98 vs 926,64770.5,1.1889593925533916e-12,2.0,,0.7137402477189579,"P(n2025 > n2005), r = 0.43",True
