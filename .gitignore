@@ -37,3 +37,4 @@ Assignment 02/Hans/Listens_table/output/
 
 # DuckDB spill files (temporary, can be several GB)
 .duckdb_tmp/
+Assignment 02/Esraa/Preprocessing/output/listens/listens_2025.csv
