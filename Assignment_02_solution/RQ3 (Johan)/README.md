@@ -20,7 +20,7 @@ In [`../Pre-Processing/Pre-Processing.ipynb`](../Pre-Processing/Pre-Processing.i
 
 ## 1b. Quick check: the 30-minute session gap (optional)
 
-[`00_session_gap_experiment.ipynb`](00_session_gap_experiment.ipynb) (under 1 minute) makes the sessions with a gap of 15, 30 and 45 minutes and compares the numbers. It needs the raw extract (set `EXTRACT_PATH` in its first code cell) but not MusicBrainz, and uses the steps of `Pre-Processing/Scripts/sessions.py` itself. Helpers: [`src/session_gap.py`](src/session_gap.py).
+[`00_session_gap_experiment.ipynb`](00_session_gap_experiment.ipynb) (under 1 minute) makes the sessions with a gap of 15, 30 and 45 minutes and compares the numbers. It needs the raw extract (set `EXTRACT_PATH` in its first code cell) but not MusicBrainz, and uses the steps of `Pre-Processing/Scripts/sessions.py` itself. Helpers: [`src/session_gap.py`](src/session_gap.py). The result table is saved as `Results/00_session_gap_experiment/session_gap.csv` (not in git).
 
 ## 2. Make the session features
 
