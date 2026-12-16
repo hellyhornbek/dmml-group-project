@@ -34,6 +34,7 @@ Assignment 02/Hans/Listens_table/output/
 # RQ2 input tables (copied from Pre-Processing, the artist table alone is about 1 GB)
 /Assignment_02_solution/RQ2 (Bastian)/Data/
 /Assignment_02_solution/RQ2 (Bastian)/Test_data/
+/Assignment_02_solution/RQ2 (Bastian)/Output/
 
 # DuckDB spill files (temporary, can be several GB)
 .duckdb_tmp/

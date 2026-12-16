@@ -133,7 +133,7 @@ def log_logistic_per_year(df, years, knee, max_n=100):
     """Fit the log-logistic curve separately for each year.
 
     Returns one row per year: listeners, k, c (= n where the fit covers 50 % of listens),
-    the share covered by the top `knee` items according to the fit, and the fit's R2.
+    the share covered by the top `knee` items according to the fit, and the fit's MSE, MAE and R2.
     """
     rows = {}
     for year in years:
@@ -143,7 +143,7 @@ def log_logistic_per_year(df, years, knee, max_n=100):
         ev = fit["evaluation"].loc[year]
         rows[year] = {"listeners": int(ev["listeners"]), "k": fit["k"], "c": fit["c"],
                       f"top_{knee}_pct": 100 * log_logistic(knee, fit["k"], fit["c"]),
-                      "R2": ev["R2"]}
+                      "MSE": ev["MSE"], "MAE": ev["MAE"], "R2": ev["R2"]}
     return pd.DataFrame(rows).T.rename_axis("year")
 
 
