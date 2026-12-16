@@ -1,0 +1,7 @@
+Place the raw ListenBrainz dump here, under its original name:
+
+  listenbrainz-listens-dump-2758-20261101-000003-full.tar.zst   (267 GB)
+
+Not in the OneDrive folder. Download it with
+Documentation (Raw Data)/00_Downloading/Scripts/download_listenbrainz_dump.sh
+Only needed to rebuild the extract (level 3).

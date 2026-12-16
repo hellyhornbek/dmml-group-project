@@ -1,0 +1,5 @@
+Place the MusicBrainz canonical dump here (from the OneDrive folder "MusicBrainz Canonical"):
+
+  musicbrainz-canonical-dump-20261103-080003.tar.zst   (2.4 GB)
+
+Read by Pre-Processing/Pre-Processing.ipynb (MBCAN_PATH).

@@ -1,0 +1,4 @@
+Place the unpacked MusicBrainz database tables here (from the OneDrive folder "MusicBrainz Full"),
+the files that come out of mbdump.tar.bz2 and mbdump-derived.tar.bz2 (about 11 GB unpacked).
+
+Read by Pre-Processing/Pre-Processing.ipynb (MB_PATH).
