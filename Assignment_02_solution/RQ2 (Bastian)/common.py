@@ -2,10 +2,16 @@
 
 All functions take a dataframe with one row per user, year and item (artist or genre),
 with at least the columns year, user_id and, where needed, share.
+A listener-year is all listens of one listener in one calendar year.
 
 Use in a notebook in this folder:
     from common import *
+
+Run order of the notebooks (each one reads files the earlier ones write to Output/):
+    00_Outliers -> 01_Distrubution -> 02_Artist_Gaussian -> 04_Coverage_per_year -> 05_Test -> 06_Hypothesis_test
 """
+import json
+
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
@@ -18,48 +24,43 @@ from kneed import KneeLocator
 # Loading
 # ---------------------------------------------------------------------------
 
-def load_artists(years, path="Data/user_artist_bucket_00_09_2005_2026.csv",
-                 usecols=("year", "user_id", "listens", "share")):
-    """Read the artist file (about 1 GB) in chunks and keep only the chosen years."""
-    return pd.concat(
-        chunk[chunk["year"].isin(years)]
-        for chunk in pd.read_csv(path, usecols=list(usecols), chunksize=2_000_000)
-    )
+# The datasets are read as Parquet (converted from the CSVs made by Pre-Processing.ipynb;
+# the CSVs are kept next to them). Parquet reads only the columns asked for, and with
+# `filters` only the rows of the chosen years, so the 16 M-row artist file loads in seconds.
+ARTIST_FILE = "Data/user_artist_bucket_00_09_2005_2026.parquet"
+GENRE_FILES = [f"Data/user_genre_bucket_00_09_{p}.parquet"
+               for p in ["2005_2011", "2012_2016", "2017_2019", "2020_2021", "2022_2023", "2024_2026"]]
 
 
-def count_artists_all_years(path="Data/user_artist_bucket_00_09_2005_2026.csv"):
-    """Number of different artists per listener per year for every year in the file,
-    counted chunk by chunk so the whole file never sits in memory. Same output as count_items."""
-    parts = [chunk.groupby(["year", "user_id"]).size()
-             for chunk in pd.read_csv(path, usecols=["year", "user_id"], chunksize=5_000_000)]
-    # A listener-year can be split over two chunks, so add the partial counts up
-    return (pd.concat(parts).groupby(level=["year", "user_id"]).sum()
-            .rename("n_items").reset_index())
+def load_artists(years, path=ARTIST_FILE, usecols=("year", "user_id", "listens", "share")):
+    """Read the artist file, only the chosen years and columns."""
+    return pd.read_parquet(path, columns=list(usecols), filters=[("year", "in", list(years))])
 
 
-def plot_outlier_overview(table, item_label="artists"):
-    """Every listener-year as a dot (log scale), outliers in red, with the fences per year."""
-    fig, ax = plt.subplots(figsize=(14, 6))
-    rng = np.random.default_rng(0)
-    jitter = rng.uniform(-0.3, 0.3, len(table))
-    ok, out = ~table["outlier"], table["outlier"]
-    ax.scatter(table.loc[ok, "year"] + jitter[ok], table.loc[ok, "n_items"], s=3, alpha=0.2,
-               color="tab:blue", label=f"kept (n = {ok.sum()})")
-    ax.scatter(table.loc[out, "year"] + jitter[out], table.loc[out, "n_items"], s=6, alpha=0.7,
-               color="tab:red", label=f"outliers (n = {out.sum()})")
-    f = table.groupby("year")[["lower", "upper"]].first()
-    ax.hlines(f["upper"], f.index - 0.4, f.index + 0.4, color="black", lw=1.5, label="fences")
-    ax.hlines(f["lower"].clip(lower=1), f.index - 0.4, f.index + 0.4, color="black", lw=1.5)
-    ax.set_yscale("log")
-    ax.set_xticks(f.index)
-    ax.set_xticklabels(f.index, rotation=45)
-    ax.set_xlabel("Year")
-    ax.set_ylabel(f"Different {item_label} in the year (log scale)")
-    ax.set_title(f"Different {item_label} per listener per year, IQR outliers")
-    ax.legend(markerscale=3)
-    ax.grid(alpha=0.3)
-    plt.show()
+def load_genres(years, columns=("year", "user_id", "share"), files=GENRE_FILES):
+    """Read the six genre files (one per year range), only the chosen years and columns."""
+    return pd.concat(pd.read_parquet(f, columns=list(columns), filters=[("year", "in", list(years))])
+                     for f in files)
 
+
+def count_artists_all_years(path=ARTIST_FILE):
+    """Number of different artists per listener per year for every year in the file
+    (one row per artist, listener and year, so the count is the number of rows)."""
+    df = pd.read_parquet(path, columns=["year", "user_id"])
+    return df.groupby(["year", "user_id"]).size().rename("n_items").reset_index()
+
+
+def load_artists_top_n(max_n=100, path=ARTIST_FILE):
+    """Read the whole artist file and keep only each listener-year's max_n largest shares:
+    all the log-logistic regression needs. Columns year, user_id, share."""
+    df = pd.read_parquet(path, columns=["year", "user_id", "share"])
+    return (df.sort_values("share", ascending=False)
+            .groupby(["year", "user_id"]).head(max_n).reset_index(drop=True))
+
+
+# ---------------------------------------------------------------------------
+# Counting items per listener-year
+# ---------------------------------------------------------------------------
 
 def n_to_cover(df, target=0.5):
     """Per listener-year: the smallest number of items (largest share first) whose shares add up
@@ -126,17 +127,6 @@ def make_log_logistic_regression(df, years, max_n=100):
     print(f"Fitted model: cum_pct = n^{k:.3f} / ({c:.3f}^{k:.3f} + n^{k:.3f})")
     return {"points": d, "k": k, "c": c, "years": list(years), "max_n": max_n,
             "evaluation": evaluation}
-
-
-def load_artists_top_n(max_n=100, path="Data/user_artist_bucket_00_09_2005_2026.csv",
-                       chunksize=2_000_000):
-    """Read the whole artist file in chunks and keep only each listener-year's max_n largest
-    shares: all the log-logistic regression needs. Columns year, user_id, share."""
-    parts = [chunk.sort_values("share", ascending=False).groupby(["year", "user_id"]).head(max_n)
-             for chunk in pd.read_csv(path, usecols=["year", "user_id", "share"], chunksize=chunksize)]
-    # A listener-year can be split over two chunks, so take the top max_n again
-    return (pd.concat(parts).sort_values("share", ascending=False)
-            .groupby(["year", "user_id"]).head(max_n).reset_index(drop=True))
 
 
 def log_logistic_per_year(df, years, knee, max_n=100):
@@ -220,6 +210,24 @@ def plot_difference_curve(result, item_label="genres"):
     return n_knee
 
 
+KNEE_FILE = "Output/knees.json"
+
+
+def save_knees(genre_knee, artist_knee, path=KNEE_FILE):
+    """Save the knees found in 01_Distrubution, so 04 and 05 use the same values."""
+    with open(path, "w") as f:
+        json.dump({"genres": int(genre_knee), "artists": int(artist_knee)}, f)
+    print(f"Saved knees to {path}: {genre_knee} genres, {artist_knee} artists")
+
+
+def load_knees(path=KNEE_FILE):
+    """Read the knees saved by 01_Distrubution. Returns (genre knee, artist knee)."""
+    with open(path) as f:
+        knees = json.load(f)
+    print(f"Knees from {path}: {knees['genres']} genres, {knees['artists']} artists")
+    return knees["genres"], knees["artists"]
+
+
 # ---------------------------------------------------------------------------
 # Distribution of the number of different items per listener per year
 # ---------------------------------------------------------------------------
@@ -276,72 +284,11 @@ def plot_item_count_distribution(df, years, item_label="artists", log_scale=Fals
 # Outliers
 # ---------------------------------------------------------------------------
 
-def grubbs_test(df, years, log_scale=False, alpha=0.05):
-    """Iterative two-sided Grubbs test on the number of different items per listener per year.
-
-    Each round: G = max|x - mean| / std. If G > G_crit, the most extreme entry is an outlier;
-    remove it and test again, until no outlier is left. Assumes the data is roughly normal,
-    so log_scale=True (testing log10 of the counts) is usually the right choice here.
-    Returns (counts with an 'outlier' column, table of the outliers in the order found).
-    """
-    counts = count_items(df, years)
-    counts["x"] = np.log10(counts["n_items"]) if log_scale else counts["n_items"].astype(float)
-    counts["outlier"] = False
-
-    found = []
-    while True:
-        rest = counts[~counts["outlier"]]
-        N = len(rest)
-        mean, std = rest["x"].mean(), rest["x"].std(ddof=1)
-        idx = (rest["x"] - mean).abs().idxmax()
-        G = abs(counts.at[idx, "x"] - mean) / std
-
-        t = stats.t.ppf(1 - alpha / (2 * N), N - 2)
-        G_crit = (N - 1) / np.sqrt(N) * np.sqrt(t**2 / (N - 2 + t**2))
-        if G <= G_crit:
-            break
-        counts.at[idx, "outlier"] = True
-        found.append({"year": counts.at[idx, "year"], "user_id": counts.at[idx, "user_id"],
-                      "n_items": counts.at[idx, "n_items"], "G": G, "G_crit": G_crit, "N": N})
-
-    outliers = pd.DataFrame(found)
-    print(f"Grubbs test (alpha = {alpha}, {'log10' if log_scale else 'linear'} scale): "
-          f"{len(outliers)} outliers out of {len(counts)} entries")
-    return counts, outliers
-
-
-def plot_grubbs(counts, years, item_label="artists", log_scale=False, bins=30):
-    """Histogram of different items per listener per year, Grubbs outliers in red,
-    with the Gaussian fitted on the remaining entries."""
-    keep = counts.loc[~counts["outlier"], "x"]
-    mu, sigma = stats.norm.fit(keep)
-
-    edges = np.linspace(counts["x"].min(), counts["x"].max(), bins + 1)
-    bin_width = edges[1] - edges[0]
-    xs = np.linspace(edges[0], edges[-1], 300)
-    curve = stats.norm.pdf(xs, mu, sigma) * len(keep) * bin_width
-    to_axis = (lambda v: 10**v) if log_scale else (lambda v: v)
-
-    fig, ax = plt.subplots(figsize=(10, 6))
-    ax.hist([counts.loc[~counts["outlier"], "n_items"], counts.loc[counts["outlier"], "n_items"]],
-            bins=to_axis(edges), stacked=True, color=["tab:blue", "tab:red"], alpha=0.7,
-            edgecolor="white",
-            label=[f"kept (n = {len(keep)})", f"Grubbs outliers (n = {counts['outlier'].sum()})"])
-    ax.plot(to_axis(xs), curve, color="black", lw=2,
-            label=f"Gaussian without outliers: μ = {mu:.2f}, σ = {sigma:.2f}")
-    if log_scale:
-        ax.set_xscale("log")
-    ax.set_xlabel(f"Different {item_label} in the year" + (" (log scale)" if log_scale else ""))
-    ax.set_ylabel("Number of listeners")
-    ax.set_title(f"Different {item_label} per listener per year, {years[0]}-{years[-1]}, Grubbs test")
-    ax.legend()
-    ax.grid(alpha=0.3)
-    plt.show()
-
-
 def find_outliers_iqr(df, years, k=1.5):
     """Flag listener-years whose number of different items lies outside the Tukey fences
     Q1 - k * IQR (lower) and Q3 + k * IQR (upper), computed over all listener-years in `years`.
+    Raw counts, fences pooled over the years: used in 02 only to show why this is not enough
+    (the lower fence falls below 0). The outlier table used everywhere comes from iqr_outlier_table.
 
     Returns (counts with 'low', 'high' and 'outlier' columns,
              (lower fence, upper fence), the set of user_ids to drop).
@@ -428,6 +375,30 @@ def drop_outliers(df, path=OUTLIER_TABLE, whole_user=False):
         keep = ~pd.MultiIndex.from_frame(df[["year", "user_id"]]).isin(flagged)
     print(f"drop_outliers: removed {(~keep).sum()} of {len(df)} rows")
     return df[keep]
+
+
+def plot_outlier_overview(table, item_label="artists"):
+    """Every listener-year as a dot (log scale), outliers in red, with the fences per year."""
+    fig, ax = plt.subplots(figsize=(14, 6))
+    rng = np.random.default_rng(0)                       # fixed seed: same jitter every run
+    jitter = rng.uniform(-0.3, 0.3, len(table))          # spread the dots of one year sideways
+    ok, out = ~table["outlier"], table["outlier"]
+    ax.scatter(table.loc[ok, "year"] + jitter[ok], table.loc[ok, "n_items"], s=3, alpha=0.2,
+               color="tab:blue", label=f"kept (n = {ok.sum()})")
+    ax.scatter(table.loc[out, "year"] + jitter[out], table.loc[out, "n_items"], s=6, alpha=0.7,
+               color="tab:red", label=f"outliers (n = {out.sum()})")
+    f = table.groupby("year")[["lower", "upper"]].first()
+    ax.hlines(f["upper"], f.index - 0.4, f.index + 0.4, color="black", lw=1.5, label="fences")
+    ax.hlines(f["lower"].clip(lower=1), f.index - 0.4, f.index + 0.4, color="black", lw=1.5)
+    ax.set_yscale("log")
+    ax.set_xticks(f.index)
+    ax.set_xticklabels(f.index, rotation=45)
+    ax.set_xlabel("Year")
+    ax.set_ylabel(f"Different {item_label} in the year (log scale)")
+    ax.set_title(f"Different {item_label} per listener per year, IQR outliers")
+    ax.legend(markerscale=3)
+    ax.grid(alpha=0.3)
+    plt.show()
 
 
 def plot_outliers_iqr(counts, fences, years, item_label="artists", bins=30):
