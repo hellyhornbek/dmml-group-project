@@ -25,7 +25,7 @@ from kneed import KneeLocator
 # ---------------------------------------------------------------------------
 
 # The datasets are read as Parquet (converted from the CSVs made by Pre-Processing.ipynb;
-# the CSVs are kept next to them). Parquet reads only the columns asked for, and with
+# the CSVs were deleted after conversion). Parquet reads only the columns asked for, and with
 # `filters` only the rows of the chosen years, so the 16 M-row artist file loads in seconds.
 ARTIST_FILE = "Data/user_artist_bucket_00_09_2005_2026.parquet"
 GENRE_FILES = [f"Data/user_genre_bucket_00_09_{p}.parquet"
@@ -147,8 +147,10 @@ def log_logistic_per_year(df, years, knee, max_n=100):
     return pd.DataFrame(rows).T.rename_axis("year")
 
 
-def plot_log_logistic_fit(result, item_label="genres"):
-    """Scatter of every listener's cumulative coverage, coloured by year, with the fitted curve."""
+def plot_log_logistic_fit(result, item_label="genres", filename=None, knee=None):
+    """Scatter of every listener's cumulative coverage, coloured by year, with the fitted curve.
+    With knee, the knee of the fitted curve is marked. With filename, the chart is also saved
+    to Output/<filename>."""
     d, k, c, max_n, years = result["points"], result["k"], result["c"], result["max_n"], result["years"]
 
     fig, ax = plt.subplots(figsize=(10, 6))
@@ -158,16 +160,26 @@ def plot_log_logistic_fit(result, item_label="genres"):
     n_line = np.arange(1, max_n + 1)
     ax.plot(n_line, log_logistic(n_line, k, c), color="black", lw=2,
             label=f"log-logistic fit: k = {k:.2f}, c = {c:.2f}")
+    if knee is not None:
+        f_knee = log_logistic(knee, k, c)
+        ax.plot([knee, knee], [0, f_knee], color="red", ls="--", lw=1.5)
+        ax.plot([1, knee], [f_knee, f_knee], color="red", ls="--", lw=1.5)
+        ax.scatter([knee], [f_knee], color="red", s=60, zorder=5,
+                   label=f"knee: n = {knee}, covers {f_knee:.0%}")
     ax.set_xlim(1, max_n)
     ax.set_ylim(0, 1.05)
     ax.set_xlabel(f"n (top-n {item_label})")
     ax.set_ylabel("Share of listens covered")
     ax.set_title(f"Cumulative {item_label[:-1]} coverage per listener, "
                  f"{years[0]}-{years[-1]}, with log-logistic fit")
-    leg = ax.legend(markerscale=4)
+    leg = ax.legend()
     for h in leg.legend_handles:
         h.set_alpha(1)
+        if hasattr(h, "set_sizes"):   # same marker size for the year dots and the knee
+            h.set_sizes([40])
     ax.grid(alpha=0.3)
+    if filename:
+        fig.savefig(f"Output/{filename}", dpi=150, bbox_inches="tight")
     plt.show()
 
 
