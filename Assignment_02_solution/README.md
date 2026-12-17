@@ -65,3 +65,24 @@ Run from the folder that holds `Documentation (Raw Data)/`, `Extract/` and `Raw 
 
 The cohort rule (agreed 11 Nov 2026): at least 5 consecutive years with 2,000 to 40,000 listens each (2026 scaled by 10/12),
 and no year above 40,000 anywhere in the history. The settings are saved in `config.json`.
+
+## Dependencies
+
+Everything runs in the course environment (`damml2026`), which already has pandas, NumPy, matplotlib, seaborn,
+scikit-learn, SciPy and kneed. On top of that you need:
+
+| Package | Needed for | Level |
+|---|---|---|
+| `duckdb` | Reading the Parquet files and building the tables (Pre-Processing, RQ3 `src/session_gap.py`, RQ4 notebooks, the extract check) | 1, 2, 3 |
+| `pyarrow` | Writing the extract (`extract.py`) and linking listens to MusicBrainz (`listens_slice.py`) | 2, 3 |
+| `zstandard` | Reading the compressed MusicBrainz canonical dump in the MusicBrainz linking | 2 |
+| `unidecode` | Normalising artist and title names before matching them to MusicBrainz | 2 |
+| `zstd` (command-line tool, not a Python package) | Unpacking the raw ListenBrainz dump on the fly | 3 |
+
+Install the Python packages in the activated environment with:
+
+```bash
+pip install duckdb pyarrow zstandard unidecode
+```
+
+Install `zstd` with `brew install zstd` (macOS) or `sudo apt install zstd` (Ubuntu/Debian).
