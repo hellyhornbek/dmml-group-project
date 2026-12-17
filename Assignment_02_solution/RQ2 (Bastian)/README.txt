@@ -25,8 +25,12 @@ section 4 (Scripts/user_artist.py) the artist datasets. Listeners are split into
 by user id: buckets 0-9 are the main data and bucket 10 is held out as test data.
 
 The notebooks read the .parquet files. They were converted from the .csv files that
-Pre-Processing writes, with the same rows and columns; the .csv files are kept next to them
-as a backup. Both folders are in .gitignore, so the data is not in git.
+Pre-Processing writes, with the same rows and columns (the .csv files are not kept).
+
+The data is not in git (the artist file alone is about 290 MB). Data/ and Test_data/ only hold
+a README_DATA.txt placeholder that lists the files to put there. To run the notebooks, get
+RQ2_data.zip (ask Bastian) and unzip it in this folder: it holds Data/ and Test_data/ with all
+.parquet and *_settings.txt files listed below. Or remake the files with Pre-Processing.
 
 Main data (buckets 0-9), in Data/:
     user_genre_bucket_00_09_2005_2011.parquet   one row per year, user and genre:
