@@ -35,11 +35,10 @@ so the notebooks run as they are. Every number in the report comes from these no
 
 ## Level 2: re-run from the extract
 
-1. Download the three OneDrive folders and put them in one folder on your computer, for example
-   `Data Mining project/` with the subfolders `Extract/`, `Raw data/MusicBrainz Full/` and `Raw data/MusicBrainz Canonical/`.
-   The MusicBrainz tables are read from `Raw data/MusicBrainz Full/tables/mbdump` (the unpacked tables, see `Documentation (Raw Data)/00_Downloading`).
-2. Open `Pre-Processing/Pre-Processing.ipynb`. Run the setup cell, then set the paths in section 1:
-   `BASE_PATH` (the folder from step 1) and `GENRE_TAX_PATH` (the `genre_hierarchy.csv` in `Extract (Data)/`).
+1. Download the three OneDrive folders (`Extract`, `MusicBrainz Canonical`, `MusicBrainz Full`) and put all three inside the `Extract (Data)/` folder,
+   next to the two genre files already there. The MusicBrainz tables are read from `Extract (Data)/MusicBrainz Full/tables/mbdump`
+   (the unpacked tables, see `Documentation (Raw Data)/00_Downloading`). The two `.tar.bz2` files in `MusicBrainz Full` are not needed.
+2. Open `Pre-Processing/Pre-Processing.ipynb`. The paths in section 1 already point to these folders, so you only change them if you put the files somewhere else.
 3. Choose what to make in the same cell: `OWNER` (decides which RQ folder the files go to), `YEARS`, `SPLIT` (user buckets 0 to 99),
    the features, and the cleaning (`DROP_DUPLICATES`, `DROP_MISSING_VALUES`).
 4. Run the section for the table you need: listens (section 2, for everyone), user genre (3), user artist (4) or sessions (5).
