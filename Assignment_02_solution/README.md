@@ -13,7 +13,7 @@ You can go as deep as you like. Most readers will only need level 1.
 | `Documentation (Raw Data)/` | How the raw data was downloaded, counted, filtered and turned into the extract. One numbered folder per step, each with a report (`.docx` and `.pdf`), its `Scripts/` and its `Output/`. |
 | `Extract (Data)/` | Small reference input: the MusicBrainz genre relationships (`l_genre_genre`) and the genre hierarchy made from them (`genre_hierarchy.csv`). |
 | `Pre-Processing/` | `Pre-Processing.ipynb` and its `Scripts/`. Turns the extract into the tables the research questions use. |
-| `RQ1 (Hans)/`, `RQ2 (Bastian)/`, `RQ3 (Johan)/`, `RQ4 (Esraa)/` | One folder per research question: notebooks and a `Processed Data/` folder with the tables they read. |
+| `RQ1 (Hans)/`, `RQ2 (Bastian)/`, `RQ3 (Esraa)/`, `RQ4 (Johan)/` | One folder per research question: notebooks and a `Processed Data/` folder with the tables they read. |
 
 ## The big data (OneDrive, not in this folder)
 
@@ -73,7 +73,7 @@ scikit-learn, SciPy and kneed. On top of that you need:
 
 | Package | Needed for | Level |
 |---|---|---|
-| `duckdb` | Reading the Parquet files and building the tables (Pre-Processing, RQ3 `src/session_gap.py`, RQ4 notebooks, the extract check) | 1, 2, 3 |
+| `duckdb` | Reading the Parquet files and building the tables (Pre-Processing, RQ3 notebooks, RQ4 `src/session_gap.py`, the extract check) | 1, 2, 3 |
 | `pyarrow` | Writing the extract (`extract.py`) and linking listens to MusicBrainz (`listens_slice.py`) | 2, 3 |
 | `zstandard` | Reading the compressed MusicBrainz canonical dump in the MusicBrainz linking | 2 |
 | `unidecode` | Normalising artist and title names before matching them to MusicBrainz | 2 |

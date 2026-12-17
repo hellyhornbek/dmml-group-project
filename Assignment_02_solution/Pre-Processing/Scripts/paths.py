@@ -1,7 +1,7 @@
 """
 paths.py - where the exports go.
 
-Every research question has a folder (RQ1 (Hans), RQ2 (Bastian), ...) with a "Processed Data" folder inside it.
+Every research question has a folder (RQ1 (Hans), RQ2 (Bastian), RQ3 (Esraa), RQ4 (Johan)) with a "Processed Data" folder inside it.
 Give your first name and the tables are saved there, so the shared Output folder does not fill up with everyone's files
 and each RQ notebook finds its own tables next to it.
 

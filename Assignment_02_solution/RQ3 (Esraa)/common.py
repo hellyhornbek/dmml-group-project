@@ -1,4 +1,4 @@
-"""Shared helper functions for the RQ4 notebooks (00-05).
+"""Shared helper functions for the RQ3 notebooks (00-05).
 
 Use in a notebook in this folder:
     from common import *
@@ -182,7 +182,7 @@ HEATMAP = dict(annot=True, fmt=".2f", cmap="RdBu_r", center=0, vmin=-2, vmax=2, 
 
 
 def set_style():
-    """White background with light gridlines, as in RQ2 and RQ3."""
+    """White background with light gridlines, as in RQ2 and RQ4."""
     sns.set_theme(style="whitegrid")
     plt.rcParams.update({"axes.spines.top": False, "axes.spines.right": False, "axes.edgecolor": "#999999",
                          "grid.color": "#e8e8e8", "axes.titlesize": 13, "axes.titleweight": "bold"})
@@ -208,7 +208,7 @@ def type_sizes(labels, types):
 
 
 def mark_k(ax, ks, values, k, label=None, offset=(12, 10)):
-    """A red ring and a label on the chosen K, as in RQ3; whole numbers on the K axis."""
+    """A red ring and a label on the chosen K, as in RQ4; whole numbers on the K axis."""
     v = dict(zip(ks, values))[k]
     ax.scatter([k], [v], s=220, facecolors="none", edgecolors="red", linewidths=2, zorder=5)
     ax.annotate(label or f"K = {k}", (k, v), xytext=offset, textcoords="offset points", color="red", fontweight="bold")
@@ -1418,7 +1418,7 @@ def final_types(dev, X, labels, top3):
 
 def plot_types(X, labels, types, x="album_continuity", y="artist_entropy"):
     """Every user on two features as k-means sees them (z-scores), coloured by type; large dots = cluster centres
-    (as in RQ3). A third feature is not on the axes, so the groups overlap a little more here than for k-means."""
+    (as in RQ4). A third feature is not on the axes, so the groups overlap a little more here than for k-means."""
     sizes = labels.value_counts().sort_index()
     centroids = X.groupby(labels).mean()
     order = sorted(centroids.index, key=lambda g: TYPE_ORDER.index(types[g]))
